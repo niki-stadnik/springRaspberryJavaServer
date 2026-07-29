@@ -402,6 +402,7 @@
             initConfigCameraViewers(root);
         }
         getDeviceStatuses();
+        getLockPositions();
     }
 
     if (document.readyState === 'loading') {

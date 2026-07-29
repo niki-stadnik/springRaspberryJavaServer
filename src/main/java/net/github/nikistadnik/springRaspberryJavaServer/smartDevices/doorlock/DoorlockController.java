@@ -1,34 +1,26 @@
 package net.github.nikistadnik.springRaspberryJavaServer.smartDevices.doorlock;
 
-
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.messaging.handler.annotation.MessageMapping;
-import org.springframework.messaging.handler.annotation.SendTo;
-import org.springframework.stereotype.Controller;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-@Controller
+import java.util.Map;
+
+@RestController
+@RequestMapping("/doorlock")
 @RequiredArgsConstructor
 @Slf4j
 public class DoorlockController {
 
     private final DoorlockService service;
 
-    @MessageMapping("/doorlock")
-    public void getData (DoorlockModel data) throws InterruptedException {
-        log.info("Doorlock data 1: {}", data);
-        service.setData(data);
-        service.lockUpdate();
-
-    }
-
-    @MessageMapping("/clientDoorlock")
-    @SendTo("/topic/doorlock")
-    public DoorlockClientModel getData(DoorlockClientModel data) throws InterruptedException {
-        Thread.sleep(50);
-        //service.command(data);
-        log.info("Doorlock data 2: {}", data);
-        return data;
+    @GetMapping("/variables")
+    public ResponseEntity<Map<String, Object>> getMonitoringStatus(){
+        return service.lockPositions();
     }
 
 }
+

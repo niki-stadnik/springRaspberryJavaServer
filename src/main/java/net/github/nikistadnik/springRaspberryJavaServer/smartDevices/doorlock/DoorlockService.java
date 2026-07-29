@@ -1,25 +1,33 @@
 package net.github.nikistadnik.springRaspberryJavaServer.smartDevices.doorlock;
 
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import net.github.nikistadnik.springRaspberryJavaServer.service.DeviceService;
+import net.github.nikistadnik.springRaspberryJavaServer.smartDevices.SmartDevice;
 import net.github.nikistadnik.springRaspberryJavaServer.smartDevices.doorman.DoormanDoorButtonEvent;
 import net.github.nikistadnik.springRaspberryJavaServer.smartDevices.doorman.DoormanDoorRfidEvent;
+import net.github.nikistadnik.springRaspberryJavaServer.smartDevices.herbPot.HerbPotFromClientModel;
+import net.github.nikistadnik.springRaspberryJavaServer.smartDevices.herbPot.HerbPotModel;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.ResponseEntity;
 import org.springframework.messaging.simp.SimpMessageSendingOperations;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 
 @Service
-@RequiredArgsConstructor
-public class DoorlockService {
-
-    private final SimpMessageSendingOperations messaging;
+@Slf4j
+public class DoorlockService extends SmartDevice<DoorlockModel, DoorlockClientModel> {
 
     private static int position = 0;
     private static boolean door = false;
@@ -30,18 +38,6 @@ public class DoorlockService {
     DoorlockClientModel lock = new DoorlockClientModel(2162, 30000, 1500, 15000, 3300, 4200, 6500, 7250, 9500, 10300);
 
 
-
-    public void command(DoorlockClientModel data) {
-        //int move = data.getMove();
-        //messaging.convertAndSend("/topic/doorlock", new DoorlockClientModel(move));
-        //messaging.convertAndSend("/topic/doorlock", data);
-    }
-
-    public void setData(DoorlockModel data) {
-        position = data.getPosition();
-        door = data.isDoor();
-        statusDoorFuture.complete(door);
-    }
 
     @Scheduled(fixedRate = 1000)
     synchronized void lockUpdate() {
@@ -105,5 +101,97 @@ public class DoorlockService {
         else
             messaging.convertAndSend("/topic/doorlock", unlock);
 
+    }
+
+    @Override
+    protected String provideName() {
+        return "doorlock";
+    }
+
+    @Override
+    protected String pairedWithName() {
+        return "doorlock";
+    }
+
+    @Override
+    protected Class<DoorlockModel> provideDeviceModel() {
+        return DoorlockModel.class;
+    }
+
+    @Override
+    protected Class<DoorlockClientModel> provideClientModel() {
+        return DoorlockClientModel.class;
+    }
+
+    @Override
+    protected void loadVariables() {
+        lock.move(appVariablesService.getInt("doorlock.lock.move", 2162));
+        lock.acc(appVariablesService.getInt("doorlock.lock.acc", 30000));
+        lock.minSpeed(appVariablesService.getInt("doorlock.lock.minSpeed", 1500));
+        lock.maxSpeed(appVariablesService.getInt("doorlock.lock.maxSpeed", 15000));
+        lock.i11(appVariablesService.getInt("doorlock.lock.position.11", 3300));
+        lock.i12(appVariablesService.getInt("doorlock.lock.position.12", 4200));
+        lock.i21(appVariablesService.getInt("doorlock.lock.position.21", 6500));
+        lock.i22(appVariablesService.getInt("doorlock.lock.position.22", 7250));
+        lock.i31(appVariablesService.getInt("doorlock.lock.position.31", 9500));
+        lock.i32(appVariablesService.getInt("doorlock.lock.position.32", 10300));
+
+        unlock.move(appVariablesService.getInt("doorlock.unlock.move", 11762));
+        unlock.acc(appVariablesService.getInt("doorlock.unlock.acc", 30000));
+        unlock.minSpeed(appVariablesService.getInt("doorlock.unlock.minSpeed", 1500));
+        unlock.maxSpeed(appVariablesService.getInt("doorlock.unlock.maxSpeed", 15000));
+        unlock.i11(appVariablesService.getInt("doorlock.unlock.position.11", 3000));
+        unlock.i12(appVariablesService.getInt("doorlock.unlock.position.12", 4000));
+        unlock.i21(appVariablesService.getInt("doorlock.unlock.position.21", 6200));
+        unlock.i22(appVariablesService.getInt("doorlock.unlock.position.22", 7150));
+        unlock.i31(appVariablesService.getInt("doorlock.unlock.position.31", 9350));
+        unlock.i32(appVariablesService.getInt("doorlock.unlock.position.32", 10150));
+    }
+
+    @Override
+    protected void handleDeviceData(DoorlockModel data) {
+        position = data.getPosition();
+        door = data.isDoor();
+        statusDoorFuture.complete(door);
+        lockUpdate();
+    }
+
+    @Override
+    protected void handleClientData(DoorlockClientModel data) {
+        if (data.move() < 5000){
+            if (lock.move() != data.move()) appVariablesService.setInt("doorlock.lock.move", data.move());
+            if (lock.acc() != data.acc()) appVariablesService.setInt("doorlock.lock.acc", data.acc());
+            if (lock.minSpeed() != data.minSpeed()) appVariablesService.setInt("doorlock.lock.minSpeed", data.minSpeed());
+            if (lock.maxSpeed() != data.maxSpeed()) appVariablesService.setInt("doorlock.lock.maxSpeed", data.maxSpeed());
+            if (lock.i11() != data.i11()) appVariablesService.setInt("doorlock.lock.position.11", data.i11());
+            if (lock.i12() != data.i12()) appVariablesService.setInt("doorlock.lock.position.12", data.i12());
+            if (lock.i21() != data.i21()) appVariablesService.setInt("doorlock.lock.position.21", data.i21());
+            if (lock.i22() != data.i22()) appVariablesService.setInt("doorlock.lock.position.22", data.i22());
+            if (lock.i31() != data.i31()) appVariablesService.setInt("doorlock.lock.position.31", data.i31());
+            if (lock.i32() != data.i32()) appVariablesService.setInt("doorlock.lock.position.32", data.i32());
+        }else{
+            if (unlock.move() != data.move()) appVariablesService.setInt("doorlock.unlock.move", data.move());
+            if (unlock.acc() != data.acc()) appVariablesService.setInt("doorlock.unlock.acc", data.acc());
+            if (unlock.minSpeed() != data.minSpeed()) appVariablesService.setInt("doorlock.unlock.minSpeed", data.minSpeed());
+            if (unlock.maxSpeed() != data.maxSpeed()) appVariablesService.setInt("doorlock.unlock.maxSpeed", data.maxSpeed());
+            if (unlock.i11() != data.i11()) appVariablesService.setInt("doorlock.unlock.position.11", data.i11());
+            if (unlock.i12() != data.i12()) appVariablesService.setInt("doorlock.unlock.position.12", data.i12());
+            if (unlock.i21() != data.i21()) appVariablesService.setInt("doorlock.unlock.position.21", data.i21());
+            if (unlock.i22() != data.i22()) appVariablesService.setInt("doorlock.unlock.position.22", data.i22());
+            if (unlock.i31() != data.i31()) appVariablesService.setInt("doorlock.unlock.position.31", data.i31());
+            if (unlock.i32() != data.i32()) appVariablesService.setInt("doorlock.unlock.position.32", data.i32());
+        }
+        loadVariables();
+        messaging.convertAndSend("/topic/doorlock", data);
+    }
+
+
+    public ResponseEntity<Map<String, Object>> lockPositions() {
+        log.info("lockPositions sent");
+        Map<String, Object> response = Map.of(
+                "lock", lock,
+                "unlock", unlock
+        );
+        return ResponseEntity.ok(response);
     }
 }
