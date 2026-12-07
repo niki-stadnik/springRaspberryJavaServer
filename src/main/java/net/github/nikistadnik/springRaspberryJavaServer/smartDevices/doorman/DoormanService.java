@@ -6,6 +6,8 @@ import net.github.nikistadnik.springRaspberryJavaServer.smartDevices.doorlock.Do
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 
 @Service
 @Slf4j
@@ -23,7 +25,7 @@ public class DoormanService extends SmartDevice<DoormanModel, DoormanClientModel
     private static long startB = 0;
 
     @Value("${rfid.card}")
-    String rfidCard;
+    List<String> rfidCards;
 
 
     @Override
@@ -59,9 +61,14 @@ public class DoormanService extends SmartDevice<DoormanModel, DoormanClientModel
         bell = data.bell();
         if (data.rfid() != null) {
             rfid = data.rfid();
-            if (rfid.equals(rfidCard)) {
+            if (rfidCards.contains(rfid)) {
                 log.info("door rfid scanned: {}", rfid);
                 eventPublisher.publishEvent(new DoormanDoorRfidEvent(this, rfid));
+            }
+            if (rfid.equals("unresponsive")) {
+                log.info("door rfid unresponsive");
+                selfRebootDev(deviceName);
+                rebootDev(deviceName);
             }
         }
         if (doorButton && !doorFlag) {

@@ -34,14 +34,14 @@ public class DoorlockService extends SmartDevice<DoorlockModel, DoorlockClientMo
 
     private CompletableFuture<Boolean> statusDoorFuture = new CompletableFuture<>();
 
-    DoorlockClientModel unlock = new DoorlockClientModel(11762, 30000, 1000, 15000, 2900, 4000, 6100, 7150, 9300, 10150);
-    DoorlockClientModel lock = new DoorlockClientModel(2162, 30000, 1000, 15000, 3300, 4200, 6500, 7300, 9500, 10400);
+    DoorlockClientModel unlock = new DoorlockClientModel(11762, 30000, 1000, 15000, 2960, 3010, 6120, 6170, 9210, 9260);
+    DoorlockClientModel lock = new DoorlockClientModel(2162, 30000, 1000, 15000, 3950, 4000, 7150, 7200, 10350, 10400);
 
 
 
     @Scheduled(fixedRate = 1000)
     synchronized void lockUpdate() {
-        messaging.convertAndSend("/topic/clientDoorlock", new DoorlockModel(position, door));
+        messaging.convertAndSend("/topic/clientDoorlock", new DoorlockModel(position, door, ""));
     }
 
     @EventListener
@@ -129,27 +129,33 @@ public class DoorlockService extends SmartDevice<DoorlockModel, DoorlockClientMo
         lock.acc(appVariablesService.getInt("doorlock.lock.acc", 30000));
         lock.minSpeed(appVariablesService.getInt("doorlock.lock.minSpeed", 1000));
         lock.maxSpeed(appVariablesService.getInt("doorlock.lock.maxSpeed", 15000));
-        lock.i11(appVariablesService.getInt("doorlock.lock.position.11", 3300));
-        lock.i12(appVariablesService.getInt("doorlock.lock.position.12", 4200));
-        lock.i21(appVariablesService.getInt("doorlock.lock.position.21", 6500));
-        lock.i22(appVariablesService.getInt("doorlock.lock.position.22", 7300));
-        lock.i31(appVariablesService.getInt("doorlock.lock.position.31", 9500));
+        lock.i11(appVariablesService.getInt("doorlock.lock.position.11", 3950));
+        lock.i12(appVariablesService.getInt("doorlock.lock.position.12", 4000));
+        lock.i21(appVariablesService.getInt("doorlock.lock.position.21", 7150));
+        lock.i22(appVariablesService.getInt("doorlock.lock.position.22", 7200));
+        lock.i31(appVariablesService.getInt("doorlock.lock.position.31", 10350));
         lock.i32(appVariablesService.getInt("doorlock.lock.position.32", 10400));
 
         unlock.move(appVariablesService.getInt("doorlock.unlock.move", 11762));
         unlock.acc(appVariablesService.getInt("doorlock.unlock.acc", 30000));
         unlock.minSpeed(appVariablesService.getInt("doorlock.unlock.minSpeed", 1000));
         unlock.maxSpeed(appVariablesService.getInt("doorlock.unlock.maxSpeed", 15000));
-        unlock.i11(appVariablesService.getInt("doorlock.unlock.position.11", 2900));
-        unlock.i12(appVariablesService.getInt("doorlock.unlock.position.12", 4000));
-        unlock.i21(appVariablesService.getInt("doorlock.unlock.position.21", 6100));
-        unlock.i22(appVariablesService.getInt("doorlock.unlock.position.22", 7150));
-        unlock.i31(appVariablesService.getInt("doorlock.unlock.position.31", 9300));
-        unlock.i32(appVariablesService.getInt("doorlock.unlock.position.32", 10150));
+        unlock.i11(appVariablesService.getInt("doorlock.unlock.position.11", 2960));
+        unlock.i12(appVariablesService.getInt("doorlock.unlock.position.12", 3010));
+        unlock.i21(appVariablesService.getInt("doorlock.unlock.position.21", 6120));
+        unlock.i22(appVariablesService.getInt("doorlock.unlock.position.22", 6170));
+        unlock.i31(appVariablesService.getInt("doorlock.unlock.position.31", 9210));
+        unlock.i32(appVariablesService.getInt("doorlock.unlock.position.32", 9260));
     }
 
+    private int spam = 0;
     @Override
     protected void handleDeviceData(DoorlockModel data) {
+        if (spam == 10) {
+            log.info("DoorlockModel: " + data);
+            spam = 0;
+        }
+        spam++;
         position = data.getPosition();
         door = data.isDoor();
         statusDoorFuture.complete(door);

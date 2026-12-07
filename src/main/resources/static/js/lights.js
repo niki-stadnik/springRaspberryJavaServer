@@ -234,9 +234,15 @@
         <div class="lamp-name">${lamp.name.replace('\n', '<br>')}</div>
         <div class="lamp-toggle"></div>`;
             card.addEventListener('click', () => {
+                const newState = !card.classList.contains('on');
+                card.classList.toggle('on', newState);
+                lampState[lamp.id] = newState;
+                switchLight(i, newState);
+                /*
                 lampState[lamp.id] = !lampState[lamp.id];
                 card.classList.toggle('on', lampState[lamp.id]);
                 switchLight(i, lampState[lamp.id]);
+                 */
             });
             grid.appendChild(card);
         });

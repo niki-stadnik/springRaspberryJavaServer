@@ -22,10 +22,13 @@ public class PresenceModel {
     private int detectionDistance;
     private int lightSensor;
      */
+    private int lightSensor;
     private int[] movingGateEnergy;
     private int[] stationaryGateEnergy;
     private boolean motionDetected;
     private boolean stationaryDetected;
     private String tag;
     private int id;
+    private boolean requestConfig;
+    private boolean[] roomOccupancy = {false, false, false, false, false};
 }

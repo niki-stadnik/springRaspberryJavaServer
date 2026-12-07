@@ -21,4 +21,5 @@ public class HerbPotModel {
     private int moisture1;
     private int moisture2;
     private boolean herbLight;
+    private String debug;
 }

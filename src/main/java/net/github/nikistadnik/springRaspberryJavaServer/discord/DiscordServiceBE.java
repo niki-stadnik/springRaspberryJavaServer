@@ -5,6 +5,7 @@ import net.github.nikistadnik.springRaspberryJavaServer.smartDevices.cameras.Con
 import net.github.nikistadnik.springRaspberryJavaServer.smartDevices.cameras.GifCreator;
 import net.github.nikistadnik.springRaspberryJavaServer.smartDevices.doorman.DoormanDoorBellEvent;
 import net.github.nikistadnik.springRaspberryJavaServer.smartDevices.doorman.DoormanDoorButtonEvent;
+import net.github.nikistadnik.springRaspberryJavaServer.smartDevices.doorman.DoormanDoorRfidEvent;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
@@ -23,6 +24,7 @@ import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import reactor.core.publisher.Mono;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.Executor;
@@ -83,6 +85,7 @@ public class DiscordServiceBE {
 
     @Value("${discord.channel.id.doorbell}")
     String discordChannelIdDoorbell;
+
     @EventListener
     public void sendCamToDiscord(DoormanDoorBellEvent event) {
         ByteArrayResource imageResource;
@@ -95,7 +98,7 @@ public class DiscordServiceBE {
             if (event.held() > 0) imageResource = GifCreator.createGifResource();
             else {
                 imageResource = new ByteArrayResource(ContinuousCaptureService.imageBytes) {
-                //ByteArrayResource imageResource = new ByteArrayResource(DoorCam.imageBytes) {
+                    //ByteArrayResource imageResource = new ByteArrayResource(DoorCam.imageBytes) {
                     @Override
                     public String getFilename() {
                         return "doorcam.jpg"; // required by Discord
@@ -131,9 +134,63 @@ public class DiscordServiceBE {
         }
     }
 
-    //test log for door button
+
+    @Value("${rfid.exclude}")
+    List<String> rfidExclude;
+
     @EventListener
     @Async
+    public void sendRfidToDiscord(DoormanDoorRfidEvent event) {
+        ByteArrayResource imageResource;
+        ByteArrayResource gifResource;
+        String channelId = discordChannelIdDoorbell;
+
+        if (!rfidExclude.contains(event.rfid())) {
+            String messageText = "RFID unlock by: " + event.rfid();
+
+            try {
+                gifResource = GifCreator.createGifResource();
+                imageResource = new ByteArrayResource(ContinuousCaptureService.imageBytes) {
+                    @Override
+                    public String getFilename() {
+                        return "doorcam.jpg"; // required by Discord
+                    }
+                };
+
+                // Prepare payload (message text)
+                Map<String, Object> payload = Map.of("content", messageText);
+
+                // Send the request to Discord
+                String response = client.post()
+                        .uri("/channels/{channelId}/messages", channelId)
+                        .contentType(MediaType.MULTIPART_FORM_DATA)
+                        .body(BodyInserters.fromMultipartData("payload_json", payload)
+                                .with("files[0]", imageResource)
+                                .with("files[1]", gifResource))
+                        .retrieve()
+                        .onStatus(HttpStatusCode::isError, resp ->
+                                resp.bodyToMono(String.class)
+                                        .flatMap(body -> Mono.error(new DiscordApiException(
+                                                Objects.requireNonNull(HttpStatus.resolve(resp.statusCode().value())), body)))
+                        )
+                        .bodyToMono(String.class)
+                        .block();
+
+                log.info("Discord response: {}", response);
+            } catch (WebClientResponseException e) {
+                log.error("Discord API error: {} - {}", e.getStatusCode(), e.getResponseBodyAsString());
+            } catch (DiscordApiException e) {
+                log.info("Discord API error: {}", e.getMessage());
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+    }
+
+    //test log for door button
+    //disabled
+    //@EventListener
+    //@Async
     public void sendDoorToDiscord(DoormanDoorButtonEvent event) {
         ByteArrayResource imageResource;
         String channelId = discordChannelIdDoorbell;

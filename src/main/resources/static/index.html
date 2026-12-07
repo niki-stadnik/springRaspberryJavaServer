@@ -24,12 +24,12 @@
   <meta name="apple-mobile-web-app-title" content="Home HUD">
   <link rel="apple-touch-icon" href="/icons/icon-512.png">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
-  <link rel="stylesheet" href="colors.css">
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="css/home.css">
-  <link rel="stylesheet" href="css/doorCam.css">
-  <link rel="stylesheet" href="css/lights.css">
-  <link rel="stylesheet" href="css/controls.css">
+  <link rel="stylesheet" href="colors.css?v=@maven.build.timestamp@">
+  <link rel="stylesheet" href="style.css?v=@maven.build.timestamp@">
+  <link rel="stylesheet" href="css/home.css?v=@maven.build.timestamp@">
+  <link rel="stylesheet" href="css/doorCam.css?v=@maven.build.timestamp@">
+  <link rel="stylesheet" href="css/lights.css?v=@maven.build.timestamp@">
+  <link rel="stylesheet" href="css/controls.css?v=@maven.build.timestamp@">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap"
         rel="stylesheet">
@@ -37,10 +37,10 @@
   <script src="/webjars/sockjs-client/sockjs.min.js"></script>
   <script src="/webjars/stomp-websocket/stomp.min.js"></script>
 
-  <script src="/js/webSockets.js"></script>
-  <script src="/js/cameras.js"></script>
-  <script src="/js/lightsComs.js"></script>
-  <script src="/js/controlsComs.js"></script>
+  <script src="/js/webSockets.js?v=@maven.build.timestamp@"></script>
+  <script src="/js/cameras.js?v=@maven.build.timestamp@"></script>
+  <script src="/js/lightsComs.js?v=@maven.build.timestamp@"></script>
+  <script src="/js/controlsComs.js?v=@maven.build.timestamp@"></script>
 
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 </head>
@@ -300,8 +300,8 @@
 
 </div><!-- /hud -->
 
-<script src="spa-router.js"></script>
-<script src="js/home.js"></script>
+<script src="spa-router.js?v=@maven.build.timestamp@"></script>
+<script src="js/home.js?v=@maven.build.timestamp@"></script>
 <script>
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js');

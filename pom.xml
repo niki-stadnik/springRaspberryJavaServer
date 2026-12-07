@@ -51,11 +51,34 @@
 						</path>
 					</annotationProcessorPaths>
 
-
-
 				</configuration>
 			</plugin>
 		</plugins>
+		<resources>
+			<!-- in order to update js/css files on every upload, add this to the HTML call for js/css file
+			 	<script src="/js/app.js?v=@maven.build.timestamp@"></script>
+ 				<link rel="stylesheet" href="/css/style.css?v=@maven.build.timestamp@">
+			-->
+			<!-- 1. Only filter HTML files -->
+			<resource>
+				<directory>src/main/resources</directory>
+				<filtering>true</filtering>
+				<includes>
+					<include>**/*.html</include>
+					<include>**/*.js</include>
+				</includes>
+			</resource>
+
+			<!-- 2. Copy all other files (JS, CSS, images, properties) as-is -->
+			<resource>
+				<directory>src/main/resources</directory>
+				<filtering>false</filtering>
+				<excludes>
+					<exclude>**/*.html</exclude>
+					<exclude>**/*.js</exclude>
+				</excludes>
+			</resource>
+		</resources>
 	</build>
 
 

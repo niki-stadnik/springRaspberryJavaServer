@@ -131,12 +131,24 @@
             <input class="cp-input" type="time" id="water-start">
           </div>
           <div class="cp-input-row">
-            <label class="cp-input-lbl">Продълж. <span class="cp-input-unit">сек</span></label>
+            <label class="cp-input-lbl">Поливаня <span class="cp-input-unit">брой</span></label>
+            <input class="cp-input" type="number" min="1" max="10" id="water-count">
+          </div>
+          <div class="cp-input-row">
+            <label class="cp-input-lbl">Продължителност <span class="cp-input-unit">сек</span></label>
             <input class="cp-input" type="number" min="5" max="120" id="water-dur">
+          </div>
+          <div class="cp-input-row">
+            <label class="cp-input-lbl">Интервал <span class="cp-input-unit">мин</span></label>
+            <input class="cp-input" type="number" min="5" max="120" id="water-interval">
           </div>
           <div class="cp-input-row">
             <label class="cp-input-lbl">Сигнал при влажност <span class="cp-input-unit">%</span></label>
             <input class="cp-input" type="number" min="0" max="100" id="moisture-alert-threshold">
+          </div>
+          <div class="cp-input-row">
+            <label class="cp-input-lbl">Поливане при влажност <span class="cp-input-unit">%</span></label>
+            <input class="cp-input" type="number" min="0" max="100" id="moisture-water-threshold">
           </div>
           <button class="cp-btn primary" id="water-submit" onclick="readWaters()">Запази</button>
         </div>
@@ -228,6 +240,438 @@
       </div>
     </div>
 
+    <!-- ② PRESENCE -->
+    <div class="ctrl-panel" id="cpanel-presence">
+      <div class="cp-section">Статус окупация</div>
+
+      <div class="cp-toggle-row">
+        <div class="cp-toggle-label" style="display:flex;align-items:center;gap:8px">
+          <div class="cp-section">Living.Room....</div>
+          <span id="dot-m0" class="cp-conn-dot offline"></span>Motion
+          <span id="dot-s0" class="cp-conn-dot offline"></span>Stationary
+          <span id="dot-o0" class="cp-conn-dot offline"></span>Occupancy
+          <div class="cp-sensor-row"><span class="cp-sensor-val" id="pres-light0">0</span></div>
+          <span class="cp-conn-dot"></span>Light
+
+        </div>
+      </div>
+      <div class="cp-toggle-row">
+        <div class="cp-toggle-label" style="display:flex;align-items:center;gap:8px">
+          <div class="cp-section">Bedroom........</div>
+          <span id="dot-m1" class="cp-conn-dot offline"></span>Motion
+          <span id="dot-s1" class="cp-conn-dot offline"></span>Stationary
+          <span id="dot-o1" class="cp-conn-dot offline"></span>Occupancy
+          <div class="cp-sensor-row"><span class="cp-sensor-val" id="pres-light1">0</span></div>
+          <span class="cp-conn-dot"></span>Light
+        </div>
+      </div>
+      <div class="cp-toggle-row">
+      <div class="cp-toggle-label" style="display:flex;align-items:center;gap:8px">
+        <div class="cp-section">Bathroom.......</div>
+        <span id="dot-m2" class="cp-conn-dot offline"></span>Motion
+        <span id="dot-s2" class="cp-conn-dot offline"></span>Stationary
+        <span id="dot-o2" class="cp-conn-dot offline"></span>Occupancy
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="pres-light2">0</span></div>
+        <span class="cp-conn-dot"></span>Light
+      </div>
+    </div>
+      <div class="cp-toggle-row">
+        <div class="cp-toggle-label" style="display:flex;align-items:center;gap:8px">
+          <div class="cp-section">Kitchen........</div>
+          <span id="dot-m3" class="cp-conn-dot offline"></span>Motion
+          <span id="dot-s3" class="cp-conn-dot offline"></span>Stationary
+          <span id="dot-o3" class="cp-conn-dot offline"></span>Occupancy
+          <div class="cp-sensor-row"><span class="cp-sensor-val" id="pres-light3">0</span></div>
+          <span class="cp-conn-dot"></span>Light
+        </div>
+      </div>
+      <div class="cp-toggle-row">
+        <div class="cp-toggle-label" style="display:flex;align-items:center;gap:8px">
+          <div class="cp-section">Hallway........</div>
+          <span id="dot-m4" class="cp-conn-dot offline"></span>Motion
+          <span id="dot-s4" class="cp-conn-dot offline"></span>Stationary
+          <span id="dot-o4" class="cp-conn-dot offline"></span>Occupancy
+          <div class="cp-sensor-row"><span class="cp-sensor-val" id="pres-light4">0</span></div>
+          <span class="cp-conn-dot"></span>Light
+        </div>
+      </div>
+
+      <div class="cp-section">Настройка сензори присъствие</div>
+      <div id="presence"></div>
+      <div class="cp-lock-btns">
+        <button class="cp-btn primary" id="ff" onclick="getPresenceVariables()">Ресет и пул нови данни</button>
+      </div>
+      <div class="cp-section">Движение</div>
+      <div class="cp-input-row">
+        <span class="cp-input-lbl">gate</span>
+        <span class="cp-input-lbl">max</span>
+        <span class="cp-input-lbl">livingroom</span>
+        <span class="cp-input-lbl">now</span>
+        <span class="cp-input-lbl">max</span>
+        <span class="cp-input-lbl">bedroom</span>
+        <span class="cp-input-lbl">now</span>
+        <span class="cp-input-lbl">max</span>
+        <span class="cp-input-lbl">bathroom</span>
+        <span class="cp-input-lbl">now</span>
+        <span class="cp-input-lbl">max</span>
+        <span class="cp-input-lbl">kitchen</span>
+        <span class="cp-input-lbl">now</span>
+        <span class="cp-input-lbl">max</span>
+        <span class="cp-input-lbl">hallway</span>
+        <span class="cp-input-lbl">now</span>
+      </div>
+      <div class="cp-input-row">
+        <span class="cp-input-lbl">0</span>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-m0-max">0</span></div>
+        <input class="cp-input" type="number" id="0-m0" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-m0-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-m0-max">0</span></div>
+        <input class="cp-input" type="number" id="1-m0" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-m0-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-m0-max">0</span></div>
+        <input class="cp-input" type="number" id="2-m0" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-m0-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-m0-max">0</span></div>
+        <input class="cp-input" type="number" id="3-m0" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-m0-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-m0-max">0</span></div>
+        <input class="cp-input" type="number" id="4-m0" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-m0-now">0</span></div>
+      </div>
+      <div class="cp-input-row">
+        <span class="cp-input-lbl">1</span>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-m1-max">0</span></div>
+        <input class="cp-input" type="number" id="0-m1" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-m1-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-m1-max">0</span></div>
+        <input class="cp-input" type="number" id="1-m1" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-m1-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-m1-max">0</span></div>
+        <input class="cp-input" type="number" id="2-m1" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-m1-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-m1-max">0</span></div>
+        <input class="cp-input" type="number" id="3-m1" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-m1-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-m1-max">0</span></div>
+        <input class="cp-input" type="number" id="4-m1" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-m1-now">0</span></div>
+      </div>
+      <div class="cp-input-row">
+        <span class="cp-input-lbl">2</span>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-m2-max">0</span></div>
+        <input class="cp-input" type="number" id="0-m2" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-m2-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-m2-max">0</span></div>
+        <input class="cp-input" type="number" id="1-m2" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-m2-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-m2-max">0</span></div>
+        <input class="cp-input" type="number" id="2-m2" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-m2-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-m2-max">0</span></div>
+        <input class="cp-input" type="number" id="3-m2" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-m2-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-m2-max">0</span></div>
+        <input class="cp-input" type="number" id="4-m2" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-m2-now">0</span></div>
+      </div>
+      <div class="cp-input-row">
+        <span class="cp-input-lbl">3</span>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-m3-max">0</span></div>
+        <input class="cp-input" type="number" id="0-m3" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-m3-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-m3-max">0</span></div>
+        <input class="cp-input" type="number" id="1-m3" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-m3-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-m3-max">0</span></div>
+        <input class="cp-input" type="number" id="2-m3" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-m3-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-m3-max">0</span></div>
+        <input class="cp-input" type="number" id="3-m3" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-m3-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-m3-max">0</span></div>
+        <input class="cp-input" type="number" id="4-m3" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-m3-now">0</span></div>
+      </div>
+      <div class="cp-input-row">
+        <span class="cp-input-lbl">4</span>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-m4-max">0</span></div>
+        <input class="cp-input" type="number" id="0-m4" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-m4-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-m4-max">0</span></div>
+        <input class="cp-input" type="number" id="1-m4" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-m4-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-m4-max">0</span></div>
+        <input class="cp-input" type="number" id="2-m4" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-m4-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-m4-max">0</span></div>
+        <input class="cp-input" type="number" id="3-m4" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-m4-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-m4-max">0</span></div>
+        <input class="cp-input" type="number" id="4-m4" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-m4-now">0</span></div>
+      </div>
+      <div class="cp-input-row">
+        <span class="cp-input-lbl">5</span>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-m5-max">0</span></div>
+        <input class="cp-input" type="number" id="0-m5" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-m5-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-m5-max">0</span></div>
+        <input class="cp-input" type="number" id="1-m5" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-m5-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-m5-max">0</span></div>
+        <input class="cp-input" type="number" id="2-m5" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-m5-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-m5-max">0</span></div>
+        <input class="cp-input" type="number" id="3-m5" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-m5-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-m5-max">0</span></div>
+        <input class="cp-input" type="number" id="4-m5" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-m5-now">0</span></div>
+      </div>
+      <div class="cp-input-row">
+        <span class="cp-input-lbl">6</span>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-m6-max">0</span></div>
+        <input class="cp-input" type="number" id="0-m6" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-m6-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-m6-max">0</span></div>
+        <input class="cp-input" type="number" id="1-m6" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-m6-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-m6-max">0</span></div>
+        <input class="cp-input" type="number" id="2-m6" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-m6-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-m6-max">0</span></div>
+        <input class="cp-input" type="number" id="3-m6" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-m6-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-m6-max">0</span></div>
+        <input class="cp-input" type="number" id="4-m6" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-m6-now">0</span></div>
+      </div>
+      <div class="cp-input-row">
+        <span class="cp-input-lbl">7</span>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-m7-max">0</span></div>
+        <input class="cp-input" type="number" id="0-m7" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-m7-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-m7-max">0</span></div>
+        <input class="cp-input" type="number" id="1-m7" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-m7-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-m7-max">0</span></div>
+        <input class="cp-input" type="number" id="2-m7" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-m7-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-m7-max">0</span></div>
+        <input class="cp-input" type="number" id="3-m7" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-m7-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-m7-max">0</span></div>
+        <input class="cp-input" type="number" id="4-m7" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-m7-now">0</span></div>
+      </div>
+      <div class="cp-input-row">
+        <span class="cp-input-lbl">8</span>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-m8-max">0</span></div>
+        <input class="cp-input" type="number" id="0-m8" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-m8-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-m8-max">0</span></div>
+        <input class="cp-input" type="number" id="1-m8" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-m8-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-m8-max">0</span></div>
+        <input class="cp-input" type="number" id="2-m8" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-m8-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-m8-max">0</span></div>
+        <input class="cp-input" type="number" id="3-m8" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-m8-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-m8-max">0</span></div>
+        <input class="cp-input" type="number" id="4-m8" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-m8-now">0</span></div>
+      </div>
+      <div class="cp-section">Стационарно</div>
+      <div class="cp-input-row">
+        <span class="cp-input-lbl">gate</span>
+        <span class="cp-input-lbl">max</span>
+        <span class="cp-input-lbl">livingroom</span>
+        <span class="cp-input-lbl">now</span>
+        <span class="cp-input-lbl">max</span>
+        <span class="cp-input-lbl">bedroom</span>
+        <span class="cp-input-lbl">now</span>
+        <span class="cp-input-lbl">max</span>
+        <span class="cp-input-lbl">bathroom</span>
+        <span class="cp-input-lbl">now</span>
+        <span class="cp-input-lbl">max</span>
+        <span class="cp-input-lbl">kitchen</span>
+        <span class="cp-input-lbl">now</span>
+        <span class="cp-input-lbl">max</span>
+        <span class="cp-input-lbl">hallway</span>
+        <span class="cp-input-lbl">now</span>
+      </div>
+      <div class="cp-input-row">
+        <span class="cp-input-lbl">0</span>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-s0-max">0</span></div>
+        <input class="cp-input" type="number" id="0-s0" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-s0-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-s0-max">0</span></div>
+        <input class="cp-input" type="number" id="1-s0" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-s0-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-s0-max">0</span></div>
+        <input class="cp-input" type="number" id="2-s0" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-s0-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-s0-max">0</span></div>
+        <input class="cp-input" type="number" id="3-s0" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-s0-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-s0-max">0</span></div>
+        <input class="cp-input" type="number" id="4-s0" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-s0-now">0</span></div>
+      </div>
+      <div class="cp-input-row">
+        <span class="cp-input-lbl">1</span>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-s1-max">0</span></div>
+        <input class="cp-input" type="number" id="0-s1" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-s1-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-s1-max">0</span></div>
+        <input class="cp-input" type="number" id="1-s1" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-s1-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-s1-max">0</span></div>
+        <input class="cp-input" type="number" id="2-s1" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-s1-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-s1-max">0</span></div>
+        <input class="cp-input" type="number" id="3-s1" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-s1-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-s1-max">0</span></div>
+        <input class="cp-input" type="number" id="4-s1" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-s1-now">0</span></div>
+      </div>
+      <div class="cp-input-row">
+        <span class="cp-input-lbl">2</span>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-s2-max">0</span></div>
+        <input class="cp-input" type="number" id="0-s2" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-s2-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-s2-max">0</span></div>
+        <input class="cp-input" type="number" id="1-s2" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-s2-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-s2-max">0</span></div>
+        <input class="cp-input" type="number" id="2-s2" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-s2-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-s2-max">0</span></div>
+        <input class="cp-input" type="number" id="3-s2" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-s2-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-s2-max">0</span></div>
+        <input class="cp-input" type="number" id="4-s2" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-s2-now">0</span></div>
+      </div>
+      <div class="cp-input-row">
+        <span class="cp-input-lbl">3</span>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-s3-max">0</span></div>
+        <input class="cp-input" type="number" id="0-s3" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-s3-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-s3-max">0</span></div>
+        <input class="cp-input" type="number" id="1-s3" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-s3-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-s3-max">0</span></div>
+        <input class="cp-input" type="number" id="2-s3" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-s3-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-s3-max">0</span></div>
+        <input class="cp-input" type="number" id="3-s3" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-s3-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-s3-max">0</span></div>
+        <input class="cp-input" type="number" id="4-s3" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-s3-now">0</span></div>
+      </div>
+      <div class="cp-input-row">
+        <span class="cp-input-lbl">4</span>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-s4-max">0</span></div>
+        <input class="cp-input" type="number" id="0-s4" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-s4-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-s4-max">0</span></div>
+        <input class="cp-input" type="number" id="1-s4" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-s4-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-s4-max">0</span></div>
+        <input class="cp-input" type="number" id="2-s4" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-s4-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-s4-max">0</span></div>
+        <input class="cp-input" type="number" id="3-s4" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-s4-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-s4-max">0</span></div>
+        <input class="cp-input" type="number" id="4-s4" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-s4-now">0</span></div>
+      </div>
+      <div class="cp-input-row">
+        <span class="cp-input-lbl">5</span>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-s5-max">0</span></div>
+        <input class="cp-input" type="number" id="0-s5" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-s5-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-s5-max">0</span></div>
+        <input class="cp-input" type="number" id="1-s5" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-s5-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-s5-max">0</span></div>
+        <input class="cp-input" type="number" id="2-s5" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-s5-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-s5-max">0</span></div>
+        <input class="cp-input" type="number" id="3-s5" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-s5-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-s5-max">0</span></div>
+        <input class="cp-input" type="number" id="4-s5" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-s5-now">0</span></div>
+      </div>
+      <div class="cp-input-row">
+        <span class="cp-input-lbl">6</span>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-s6-max">0</span></div>
+        <input class="cp-input" type="number" id="0-s6" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-s6-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-s6-max">0</span></div>
+        <input class="cp-input" type="number" id="1-s6" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-s6-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-s6-max">0</span></div>
+        <input class="cp-input" type="number" id="2-s6" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-s6-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-s6-max">0</span></div>
+        <input class="cp-input" type="number" id="3-s6" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-s6-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-s6-max">0</span></div>
+        <input class="cp-input" type="number" id="4-s6" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-s6-now">0</span></div>
+      </div>
+      <div class="cp-input-row">
+        <span class="cp-input-lbl">7</span>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-s7-max">0</span></div>
+        <input class="cp-input" type="number" id="0-s7" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-s7-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-s7-max">0</span></div>
+        <input class="cp-input" type="number" id="1-s7" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-s7-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-s7-max">0</span></div>
+        <input class="cp-input" type="number" id="2-s7" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-s7-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-s7-max">0</span></div>
+        <input class="cp-input" type="number" id="3-s7" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-s7-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-s7-max">0</span></div>
+        <input class="cp-input" type="number" id="4-s7" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-s7-now">0</span></div>
+      </div>
+      <div class="cp-input-row">
+        <span class="cp-input-lbl">8</span>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-s8-max">0</span></div>
+        <input class="cp-input" type="number" id="0-s8" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="0-s8-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-s8-max">0</span></div>
+        <input class="cp-input" type="number" id="1-s8" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="1-s8-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-s8-max">0</span></div>
+        <input class="cp-input" type="number" id="2-s8" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="2-s8-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-s8-max">0</span></div>
+        <input class="cp-input" type="number" id="3-s8" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="3-s8-now">0</span></div>
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-s8-max">0</span></div>
+        <input class="cp-input" type="number" id="4-s8" value="0">
+        <div class="cp-sensor-row"><span class="cp-sensor-val" id="4-s8-now">0</span></div>
+      </div>
+      <div class="cp-input-row">
+        <span class="cp-input-lbl"> </span>
+        <button class="cp-fan-btn" data-fan="off" id="xx0" onclick="setPresenceVariables(0)">Запазване</button>
+        <button class="cp-fan-btn" data-fan="off" id="xx1" onclick="setPresenceVariables(1)">Запазване</button>
+        <button class="cp-fan-btn" data-fan="off" id="xx2" onclick="setPresenceVariables(2)">Запазване</button>
+        <button class="cp-fan-btn" data-fan="off" id="xx3" onclick="setPresenceVariables(3)">Запазване</button>
+        <button class="cp-fan-btn" data-fan="off" id="xx4" onclick="setPresenceVariables(4)">Запазване</button>
+      </div>
+    </div>
 
     <!-- ⑤ APP LINKS -->
     <div class="ctrl-panel" id="cpanel-applinks">
@@ -376,4 +820,4 @@
   </div><!-- /ctrl-body -->
 </div><!-- /ctrl-wrap -->
 
-<script src="/js/controls.js"></script>
+<script src="/js/controls.js?v=@maven.build.timestamp@"></script>

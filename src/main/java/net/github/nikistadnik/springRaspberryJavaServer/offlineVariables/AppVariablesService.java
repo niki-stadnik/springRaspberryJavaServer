@@ -1,6 +1,8 @@
 package net.github.nikistadnik.springRaspberryJavaServer.offlineVariables;
 
 import org.springframework.stereotype.Service;
+import java.util.Arrays;
+import java.util.stream.Collectors;
 
 import java.time.LocalTime;
 
@@ -35,10 +37,26 @@ public class AppVariablesService {
                 ? LocalTime.parse(get(key, null))
                 : defaultValue;
     }
+    public int[] getIntArray(String key, int[] defaultValue) {
+        String raw = get(key, null);
+        if (raw == null || raw.isBlank()) {
+            return defaultValue;
+        }
+        return Arrays.stream(raw.split(","))
+                .map(String::trim)
+                .mapToInt(Integer::parseInt)
+                .toArray();
+    }
     public void setInt(String key, int v)           { set(key, String.valueOf(v)); }
     public void setBoolean(String key, boolean v)   { set(key, String.valueOf(v)); }
     public void setString(String key, String v)     { set(key, v); }
     public void setLocalTime(String key, LocalTime value) {
         set(key, value.toString());
+    }
+    public void setIntArray(String key, int[] values) {
+        String serialized = Arrays.stream(values)
+                .mapToObj(String::valueOf)
+                .collect(Collectors.joining(","));
+        set(key, serialized);
     }
 }

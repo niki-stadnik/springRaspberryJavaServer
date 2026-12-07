@@ -12,5 +12,6 @@ public class DoorlockModel {
 
     private int position;
     private boolean door;
+    private String debug;
 
 }

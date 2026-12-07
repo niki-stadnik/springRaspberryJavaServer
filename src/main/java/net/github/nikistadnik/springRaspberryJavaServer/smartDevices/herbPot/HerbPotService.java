@@ -3,16 +3,29 @@ package net.github.nikistadnik.springRaspberryJavaServer.smartDevices.herbPot;
 import lombok.extern.slf4j.Slf4j;
 import net.github.nikistadnik.springRaspberryJavaServer.model.ClientModel;
 import net.github.nikistadnik.springRaspberryJavaServer.smartDevices.SmartDevice;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.scheduling.support.CronTrigger;
 import org.springframework.stereotype.Service;
 
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.Arrays;
+import java.util.concurrent.ScheduledFuture;
 
 @Service
 @Slf4j
 public class HerbPotService extends SmartDevice<HerbPotModel, HerbPotFromClientModel> {
+
+    @Autowired
+    private TaskScheduler taskScheduler;
+
+    private static final ZoneId ZONE = ZoneId.of("Europe/Sofia");
+    private ScheduledFuture<?> scheduledTask;
 
     private static float temp1 = 0;
     private static float temp2 = 0;
@@ -28,7 +41,10 @@ public class HerbPotService extends SmartDevice<HerbPotModel, HerbPotFromClientM
     private static boolean herbWaterAuto = true;
     private static LocalTime herbWaterTime = LocalTime.of(8, 0);
     private static int humAlert = 50;
+    private static int humTrigger = 50;
     private static int waterDuration = 30;
+    private static int waterInterval = 30;
+    private static int waterCount = 3;
 
 
 
@@ -58,16 +74,20 @@ public class HerbPotService extends SmartDevice<HerbPotModel, HerbPotFromClientM
         herbLightStartTime = appVariablesService.getLocalTime("herbpot.light.start", LocalTime.of(9, 0));
         herbLightEndTime = appVariablesService.getLocalTime("herbpot.light.end", LocalTime.of(0, 0));
         herbLightAuto = appVariablesService.getBoolean("herbpot.light.auto", true);
-        herbWaterTime = appVariablesService.getLocalTime("herbpot.water.start", LocalTime.of(0, 0));
+        herbWaterTime = appVariablesService.getLocalTime("herbpot.water.start", LocalTime.of(8, 0));
         herbWaterAuto = appVariablesService.getBoolean("herbpot.water.auto", true);
-        humAlert = appVariablesService.getInt("herbpot.water.alert", 50);
-        waterDuration = appVariablesService.getInt("herbpot.water.duration", 30);
+        humAlert = appVariablesService.getInt("herbpot.water.alert", 30);
+        humTrigger = appVariablesService.getInt("herbpot.water.trigger", 50);
+        waterDuration = appVariablesService.getInt("herbpot.water.duration", 20);
+        waterInterval = appVariablesService.getInt("herbpot.water.interval", 15);
+        waterCount = appVariablesService.getInt("herbpot.water.count", 3);
+        updateWaterTime();
     }
 
 
     @Scheduled(fixedRate = 1000)
     private synchronized void potUpdate() {
-        messaging.convertAndSend("/topic/client/" + deviceName, new HerbPotToClientModel(temp1, temp2, moisture1Percent, moisture2Percent, herbLight, herbLightAuto, herbLightStartTime, herbLightEndTime, humAlert, waterDuration, herbWaterTime, herbWaterAuto));
+        messaging.convertAndSend("/topic/client/" + deviceName, new HerbPotToClientModel(temp1, temp2, moisture1Percent, moisture2Percent, herbLight, herbLightAuto, herbLightStartTime, herbLightEndTime, humAlert, humTrigger, waterDuration, waterInterval, herbWaterTime, herbWaterAuto, waterCount));
     }
 
     @Value("${discord.channel.id.general}")
@@ -86,6 +106,35 @@ public class HerbPotService extends SmartDevice<HerbPotModel, HerbPotFromClientM
                 discordServiceBE.sendMessage(message, discordChannelIdGeneral);
             }
         }
+    }
+
+    private void wateringCycle() {
+        if (herbWaterAuto) {
+            for (int i = 0; i < waterCount; i++) {
+                if (moisture1Percent < humTrigger) {
+                    sendWater();
+                    try {
+                        Thread.sleep(Duration.ofMinutes(waterInterval));
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        return;
+                    }
+                }
+            }
+        }
+    }
+    private void sendWater() {
+        messaging.convertAndSend("/topic/" + deviceName, new HerbPotClientModel(waterDuration*1000, herbLight));
+        log.info("herb watter sent: " + waterDuration);
+    }
+    //using the @EnableScheduling in main, this creates a task that is calling "wateringCycle" at given time.
+    public synchronized void updateWaterTime() {
+        if (scheduledTask != null) {
+            scheduledTask.cancel(false);
+        }
+        String cron = String.format("%d %d %d * * *",
+                herbWaterTime.getSecond(), herbWaterTime.getMinute(), herbWaterTime.getHour());
+        scheduledTask = taskScheduler.schedule(this::wateringCycle, new CronTrigger(cron, ZONE));
     }
 
     private void herbLightControl() {
@@ -122,7 +171,7 @@ public class HerbPotService extends SmartDevice<HerbPotModel, HerbPotFromClientM
         herbLight = data.herbLight();
         temp1 = data.temp1();
         temp2 = data.temp2();
-        //log.info(String.valueOf(data));
+        log.info(String.valueOf(data));
         if (herbLightAuto) herbLightControl();
         else messaging.convertAndSend("/topic/" + deviceName, new HerbPotClientModel(0, false));
     }
@@ -159,16 +208,32 @@ public class HerbPotService extends SmartDevice<HerbPotModel, HerbPotFromClientM
                 appVariablesService.setLocalTime("herbpot.light.end", data.herbLightEndTime());
                 break;
             case 6:
-                herbWaterTime = data.herbWaterTime();
-                appVariablesService.setLocalTime("herbpot.water.start", data.herbWaterTime());
-                humAlert = data.humAlert();
-                appVariablesService.setInt("herbpot.water.alert", data.humAlert());
-                waterDuration = data.waterDuration();
-                appVariablesService.setInt("herbpot.water.duration", data.waterDuration());
+                if (herbWaterTime != data.herbWaterTime()) {
+                    herbWaterTime = data.herbWaterTime();
+                    appVariablesService.setLocalTime("herbpot.water.start", data.herbWaterTime());
+                    updateWaterTime();
+                }
+                if (humAlert != data.humAlert()) {
+                    humAlert = data.humAlert();
+                    appVariablesService.setInt("herbpot.water.alert", data.humAlert());
+                }
+                if (humTrigger != data.humTrigger()) {
+                    humTrigger = data.humTrigger();
+                    appVariablesService.setInt("herbpot.water.trigger", data.humTrigger());
+                }
+                if (waterDuration != data.waterDuration()) {
+                    waterDuration = data.waterDuration();
+                    appVariablesService.setInt("herbpot.water.duration", data.waterDuration());
+                }
+                if (waterInterval != data.waterInterval()) {
+                    waterInterval = data.waterInterval();
+                    appVariablesService.setInt("herbpot.water.interval", data.waterInterval());
+                }
+                if (waterCount != data.waterCount()) {
+                    waterCount = data.waterCount();
+                    appVariablesService.setInt("herbpot.water.count", data.waterCount());
+                }
                 break;
         }
     }
 }
-
-
-//todo watering auto logic

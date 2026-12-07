@@ -7,6 +7,8 @@ import org.springframework.messaging.handler.annotation.DestinationVariable;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.stereotype.Controller;
 
+import java.nio.charset.StandardCharsets;
+
 @Controller
 @RequiredArgsConstructor
 @Slf4j
@@ -17,6 +19,8 @@ public class DeviceController {
     @MessageMapping("/device/{device}")
     public void handleDevice(@DestinationVariable String device, byte[] payload) throws Exception {
         router.routeDevice(device, payload);
+        //String text = new String(payload, StandardCharsets.UTF_8).trim();
+        //log.info("Device {} received: {}", device,  text);
         //Thread.sleep(50);
     }
 

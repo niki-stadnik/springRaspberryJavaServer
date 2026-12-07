@@ -119,7 +119,7 @@
     if (cache[name]) return cache[name];
     loader.classList.add('show');
     try {
-      const res = await fetch(`${PAGES_DIR}${name}.html`);
+      const res = await fetch(`${PAGES_DIR}${name}.html?v=@maven.build.timestamp@`);
       cache[name] = res.ok ? await res.text()
           : `<div class="page-error">⚠ Failed to load "${name}"</div>`;
     } catch (e) {

@@ -97,6 +97,14 @@ function connect() {
                 console.log(`position is not currently rendered in the SPA. UI skip applied.`);
             }
         });
+        stompClient.subscribe('/topic/client/presence', function(message) {
+            const card = document.getElementById("0-m0-max");
+            if (card) {
+                showPresenceValues(JSON.parse(message.body));
+            } else {
+                console.log(`position is not currently rendered in the SPA. UI skip applied.`);
+            }
+        });
 
     });
     console.log("connected");

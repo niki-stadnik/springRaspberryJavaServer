@@ -27,9 +27,12 @@ public class HerbPotToClientModel {
     @JsonFormat(pattern = "HH:mm")
     private LocalTime herbLightEndTime;
     private int humAlert;
+    private int humTrigger;
     private int waterDuration;
+    private int waterInterval;
     @JsonFormat(pattern = "HH:mm")
     private LocalTime herbWaterTime;
     private boolean herbWaterAuto;
+    private int waterCount;
 
 }
