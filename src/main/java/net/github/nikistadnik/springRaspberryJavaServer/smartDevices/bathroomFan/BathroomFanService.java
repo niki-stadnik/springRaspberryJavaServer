@@ -7,7 +7,12 @@ import net.github.nikistadnik.springRaspberryJavaServer.smartDevices.SmartDevice
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 @Slf4j
@@ -62,6 +67,10 @@ public class BathroomFanService extends SmartDevice<BathroomFanModel, BathroomFa
         deviceRegistry.bathroomFanState().bathHum2(data.getBathHum2());
         deviceRegistry.bathroomFanState().bathFan1(data.isBathFan());
         deviceRegistry.bathroomFanState().bathFan2(data.isBathFan2());
+        report("bath_temp", data.getBathTemp2());
+        report("bath_hum", data.getBathHum2());
+        report("bath_temp_shaft", data.getBathTemp1());
+        report("bath_hum_shaft", data.getBathHum1());
         double button = data.getButton();
         if (button != 0) {
             button /= 1000;
@@ -89,6 +98,7 @@ public class BathroomFanService extends SmartDevice<BathroomFanModel, BathroomFa
         if (data.maxHum1() != 0) {
             appVariablesService.setInt("bathroom.fan.1.maxHum", data.maxHum1());
             deviceRegistry.bathroomFanState().maxHum1(data.maxHum1());
+            //todo set all as event logs
         }
         if (data.maxHum2() != 0) {
             appVariablesService.setInt("bathroom.fan.2.maxHum", data.maxHum2());

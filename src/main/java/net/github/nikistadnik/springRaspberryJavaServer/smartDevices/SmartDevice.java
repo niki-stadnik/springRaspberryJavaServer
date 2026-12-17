@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import net.github.nikistadnik.springRaspberryJavaServer.discord.DiscordServiceBE;
+import net.github.nikistadnik.springRaspberryJavaServer.eventLog.EventLogService;
 import net.github.nikistadnik.springRaspberryJavaServer.offlineVariables.AppVariablesService;
 import net.github.nikistadnik.springRaspberryJavaServer.service.DeviceService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,7 +15,12 @@ import org.springframework.messaging.simp.SimpMessageSendingOperations;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Slf4j
 public abstract class SmartDevice<T, U> implements DeviceService {
@@ -33,11 +39,15 @@ public abstract class SmartDevice<T, U> implements DeviceService {
     protected ObjectMapper objectMapper;
     @Autowired
     protected AppVariablesService appVariablesService;
-
+    @Autowired
+    protected EventLogService eventLog;
 
     protected boolean active = false;
     protected boolean state = false;
     protected boolean rebootMonitor = true;
+
+    private record Reading(double value, Instant at) {}
+    private final Map<String, Reading> latest = new ConcurrentHashMap<>();
 
 
     protected final String deviceName;
@@ -125,6 +135,24 @@ public abstract class SmartDevice<T, U> implements DeviceService {
         }
     }
     protected abstract void handleClientData(U data);
+
+    /** Call from the device's message handler. Key = sensor_snapshot column name. */
+    protected void report(String column, double value) {
+        latest.put(column, new Reading(value, Instant.now()));
+    }
+    /** Override if this device reports less often than every few minutes. */
+    protected Duration staleAfter() {
+        return Duration.ofMinutes(3);
+    }
+    @Override
+    public Map<String, Double> currentReadings() {
+        Instant cutoff = Instant.now().minus(staleAfter());
+        Map<String, Double> out = new HashMap<>();
+        latest.forEach((column, r) -> {
+            if (r.at().isAfter(cutoff)) out.put(column, r.value());
+        });
+        return out;
+    }
 
     @Override
     public boolean getState() {

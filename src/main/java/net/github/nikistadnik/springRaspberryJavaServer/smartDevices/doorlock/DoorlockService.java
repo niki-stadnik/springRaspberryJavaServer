@@ -157,6 +157,7 @@ public class DoorlockService extends SmartDevice<DoorlockModel, DoorlockClientMo
         }
         spam++;
         position = data.getPosition();
+        report("door_lock_pos", position);
         door = data.isDoor();
         statusDoorFuture.complete(door);
         lockUpdate();

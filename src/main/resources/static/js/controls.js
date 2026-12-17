@@ -137,7 +137,7 @@
         id: 'cam1',
         name: 'Входна врата',
         location: 'CAM-01 · Exterior',
-        stream: '/camera.frame',
+        stream: 'http://192.168.88.10:1984/api/stream.mjpeg?src=pi_cam',
         fps: 24,
         fpm: 1440,
         link: 'http://192.168.88.54/'
@@ -306,7 +306,7 @@
         <div class="cp-cam">
           <div class="cp-cam-rec"></div>
           <span>${cam.location}</span>
-          <img class="camera-image" src="${cam.stream}" alt="Live Camera Stream">
+          <img class="camera-image" crossorigin="anonymous" src="${cam.stream}" alt="Live Camera Stream">
           <div class="cp-cam-top">
   <span class="cp-section">${cam.name}</span>
   <div style="display:flex; gap:6px; margin-left:auto;">

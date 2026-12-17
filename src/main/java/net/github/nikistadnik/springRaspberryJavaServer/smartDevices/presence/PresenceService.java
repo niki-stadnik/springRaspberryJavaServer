@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.Map;
 
 @Slf4j
@@ -22,6 +23,9 @@ public class PresenceService extends SmartDevice<PresenceModel, PresenceFromClie
     private static final int[] roomOccupancyOffCount = {2, 2, 2, 2, 2};
     private static final int[] lightIntensity = {0, 0, 0, 0, 0};
     private final int lightChange = 1;
+
+    private static final String[] dbColummnNames = {"lux_livingroom", "lux_bedroom", "", "lux_kitchen", "lux_hallway"};
+    private static final String[] dbDeviceNames = {"occupancy_livingroom", "occupancy_bedroom", "occupancy_bathroom", "occupancy_kitchen", "occupancy_hallway"};
 
     private Instant gracePeriod;
 
@@ -115,6 +119,7 @@ public class PresenceService extends SmartDevice<PresenceModel, PresenceFromClie
                     log.info("In: " + id + " Stationary not detected! - " + data);
                 }
             }
+            if (id != 2) report(dbColummnNames[id], data.lightSensor());
             if (data.lightSensor() != lightIntensity[id]) {
                 if (data.lightSensor() > lightIntensity[id] + lightChange || data.lightSensor() < lightIntensity[id] - lightChange) {
                     log.info("In: " + id + " Light intensity detected! - " + data);
@@ -134,11 +139,13 @@ public class PresenceService extends SmartDevice<PresenceModel, PresenceFromClie
                     roomOccupancyOffCounterS[id] = 0;
                     gracePeriod = Instant.now();
                     roomOccupancy[id] = false;
+                    //eventLog.stateChange(dbDeviceNames[id], "occupancy", "false", "sensor", Instant.now(), Map.of("stationary_gates", Arrays.toString(data.stationaryGateEnergy()), "motion_gates", Arrays.toString(data.movingGateEnergy())));
                 }
             }
             if (roomOccupancy[id] != roomOccupancyOld[id]){
                 eventPublisher.publishEvent(new PresenceChangedEvent(id, roomOccupancy, motionDetected, stationaryDetected, lightIntensity));
                 roomOccupancyOld[id] = roomOccupancy[id];
+                eventLog.stateChange(dbDeviceNames[id], "occupancy", String.valueOf(roomOccupancy[id]), "sensor", Instant.now(), Map.of("stationary_gates", Arrays.toString(data.stationaryGateEnergy()), "motion_gates", Arrays.toString(data.movingGateEnergy()), "light_intensity", data.lightSensor()));
             }
         }
         data.roomOccupancy(roomOccupancy);

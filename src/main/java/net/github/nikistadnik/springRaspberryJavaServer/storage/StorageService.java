@@ -57,21 +57,13 @@ public class StorageService {
         storageRepository.save(storage);
     }
 
-    @Scheduled(initialDelay = 10000, fixedRate = 60000)
+    //@Scheduled(initialDelay = 10000, fixedRate = 60000)
     public void insertIns() {
         Storage ins = new Storage();
              ins.bathTemp1(deviceRegistry.bathroomFanState().bathTemp1())
                 .bathTemp2(deviceRegistry.bathroomFanState().bathTemp2())
                 .bathHum1(deviceRegistry.bathroomFanState().bathHum1())
-                .bathHum2(deviceRegistry.bathroomFanState().bathHum2())
-                .bathFan(deviceRegistry.bathroomFanState().bathFan1())
-                .light0(deviceRegistry.lightSwitchState().light()[0].get())
-                .light1(deviceRegistry.lightSwitchState().light()[1].get())
-                .light2(deviceRegistry.lightSwitchState().light()[2].get())
-                .light3(deviceRegistry.lightSwitchState().light()[3].get())
-                .light4(deviceRegistry.lightSwitchState().light()[4].get())
-                .light5(deviceRegistry.lightSwitchState().light()[5].get())
-                .light6(deviceRegistry.lightSwitchState().light()[6].get());
+                .bathHum2(deviceRegistry.bathroomFanState().bathHum2());
         storageRepository.save(ins);
     }
 

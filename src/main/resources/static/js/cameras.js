@@ -1,7 +1,15 @@
+function withCacheBuster(url) {
+    const cleanUrl = url.replace(/([&?])_t=\d+/, '');
+    const sep = cleanUrl.includes('?') ? '&' : '?';
+    return `${cleanUrl}${sep}_t=${Date.now()}`;
+}
+
 function restartCamera() {
     const oldCam = document.getElementById('homeScreenCam');
     if (!oldCam) return;
     const newCam = oldCam.cloneNode(true);
+    newCam.crossOrigin = 'anonymous';
+    newCam.src = withCacheBuster(oldCam.src);
     // Re-attach the click listener on the fresh element
     newCam.addEventListener('click', () => window.openCameraOverlay(newCam.src));
     oldCam.replaceWith(newCam);
@@ -13,6 +21,8 @@ function restartControlsCamera() {
         // Clear old intervals before replacing
         if (oldCam._intervals) oldCam._intervals.forEach(clearInterval);
         const newCam = oldCam.cloneNode(true);
+        newCam.crossOrigin = 'anonymous';
+        newCam.src = withCacheBuster(oldCam.src);
         oldCam.replaceWith(newCam);
         // click is handled by delegation on #camList so no listener needed here
     });

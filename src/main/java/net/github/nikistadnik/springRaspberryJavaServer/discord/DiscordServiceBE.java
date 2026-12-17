@@ -1,48 +1,80 @@
 package net.github.nikistadnik.springRaspberryJavaServer.discord;
 
 import lombok.extern.slf4j.Slf4j;
-import net.github.nikistadnik.springRaspberryJavaServer.smartDevices.cameras.ContinuousCaptureService;
-import net.github.nikistadnik.springRaspberryJavaServer.smartDevices.cameras.GifCreator;
+import net.github.nikistadnik.springRaspberryJavaServer.service.FrigateCameraService;
 import net.github.nikistadnik.springRaspberryJavaServer.smartDevices.doorman.DoormanDoorBellEvent;
-import net.github.nikistadnik.springRaspberryJavaServer.smartDevices.doorman.DoormanDoorButtonEvent;
 import net.github.nikistadnik.springRaspberryJavaServer.smartDevices.doorman.DoormanDoorRfidEvent;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.event.EventListener;
-import org.springframework.core.annotation.Order;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.scheduling.annotation.Async;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.BodyInserters;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import reactor.core.publisher.Mono;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.concurrent.Executor;
 
 
 @Slf4j
 @Service
 public class DiscordServiceBE {
-
-    //private final DeviceRegistry deviceRegistry;
     private final WebClient client;
 
-    public DiscordServiceBE(@Value("${discord.bot.token}") String botToken) {
+    private final FrigateCameraService frigateCameraService;
+
+    public DiscordServiceBE(@Value("${discord.bot.token}") String botToken, FrigateCameraService frigateCameraService) {
         this.client = WebClient.builder()
                 .baseUrl("https://discord.com/api/v10")
                 .defaultHeader("Authorization", "Bot " + botToken)
                 .build();
+        this.frigateCameraService = frigateCameraService;
     }
+
+    @Value("${discord.channel.id.doorbell}")
+    String discordChannelIdDoorbell;
+
+    @EventListener
+    public void sendDoorbellToDiscord(DoormanDoorBellEvent event) {
+        String channelId = discordChannelIdDoorbell;
+        String messageText = "Someone at the door!";
+        if (event.held() > 0) {
+            messageText = "Rang for: " + event.held() + " seconds";
+            frigateCameraService.createEvent("pi_cam", "DoorBell", "Someone at the door! Rang for: " + event.held() + " seconds", 5);
+            sendMessageAndVideoToDiscord(messageText, channelId, "pi_cam");
+        }else{
+            sendMessageAndImageToDiscord(messageText, channelId, "pi_cam");
+        }
+    }
+
+
+    @Value("${rfid.exclude}")
+    List<String> rfidExclude;
+
+    @EventListener
+    @Async
+    public void sendRfidToDiscord(DoormanDoorRfidEvent event) {
+        String channelId = discordChannelIdDoorbell;
+
+
+        if (!rfidExclude.contains(event.rfid())) {
+            String messageText = "RFID unlock by: " + event.rfid();
+            log.info("Sending RFID unlock message to Discord: {}", messageText);
+
+            sendMessageAndImageToDiscord(messageText, channelId, "pi_cam");
+            frigateCameraService.createEvent("pi_cam", "RFID", "door unlocked", 5);
+            sendMessageAndVideoToDiscord("", channelId, "pi_cam");
+        }
+    }
+
 
     public void sendMessage(String content, String channelId) {
 
@@ -81,40 +113,33 @@ public class DiscordServiceBE {
             e.printStackTrace();
         }
     }
-
-
-    @Value("${discord.channel.id.doorbell}")
-    String discordChannelIdDoorbell;
-
-    @EventListener
-    public void sendCamToDiscord(DoormanDoorBellEvent event) {
-        ByteArrayResource imageResource;
-        String channelId = discordChannelIdDoorbell;
-        String messageText = "Someone at the door!";
-        if (event.held() > 0) messageText = "Someone at the door! Rang for: " + event.held() + " seconds";
+    public void sendMessageAndImageToDiscord(String messageText, String channelId, String cameraName) {
+        byte[] imageBytes = null;
 
         try {
-            //ByteArrayResource imageResource = new ByteArrayResource(ContinuousCaptureService.imageBytes) {
-            if (event.held() > 0) imageResource = GifCreator.createGifResource();
-            else {
-                imageResource = new ByteArrayResource(ContinuousCaptureService.imageBytes) {
-                    //ByteArrayResource imageResource = new ByteArrayResource(DoorCam.imageBytes) {
+            imageBytes = frigateCameraService.getFreshImage(cameraName);
+        } catch (Exception e) {
+            log.info("Frigate media unavailable, sending text-only Discord alert: {}", e.getMessage());
+        }
+
+        try {
+            Map<String, Object> payload = Map.of("content", messageText);
+            BodyInserters.MultipartInserter multipart = BodyInserters.fromMultipartData("payload_json", payload);
+
+            if (imageBytes != null && imageBytes.length > 0) {
+                multipart.with("files[0]", new ByteArrayResource(imageBytes) {
                     @Override
                     public String getFilename() {
-                        return "doorcam.jpg"; // required by Discord
+                        return "doorcam.jpg";
                     }
-                };
+                });
             }
-
-            // Prepare payload (message text)
-            Map<String, Object> payload = Map.of("content", messageText);
 
             // Send the request to Discord
             String response = client.post()
                     .uri("/channels/{channelId}/messages", channelId)
                     .contentType(MediaType.MULTIPART_FORM_DATA)
-                    .body(BodyInserters.fromMultipartData("payload_json", payload)
-                            .with("files[0]", imageResource))
+                    .body(multipart)
                     .retrieve()
                     .onStatus(HttpStatusCode::isError, resp ->
                             resp.bodyToMono(String.class)
@@ -123,6 +148,7 @@ public class DiscordServiceBE {
                     )
                     .bodyToMono(String.class)
                     .block();
+
 
             log.info("Discord response: {}", response);
         } catch (WebClientResponseException e) {
@@ -133,93 +159,37 @@ public class DiscordServiceBE {
             e.printStackTrace();
         }
     }
-
-
-    @Value("${rfid.exclude}")
-    List<String> rfidExclude;
-
-    @EventListener
-    @Async
-    public void sendRfidToDiscord(DoormanDoorRfidEvent event) {
-        ByteArrayResource imageResource;
-        ByteArrayResource gifResource;
-        String channelId = discordChannelIdDoorbell;
-
-        if (!rfidExclude.contains(event.rfid())) {
-            String messageText = "RFID unlock by: " + event.rfid();
-
-            try {
-                gifResource = GifCreator.createGifResource();
-                imageResource = new ByteArrayResource(ContinuousCaptureService.imageBytes) {
-                    @Override
-                    public String getFilename() {
-                        return "doorcam.jpg"; // required by Discord
-                    }
-                };
-
-                // Prepare payload (message text)
-                Map<String, Object> payload = Map.of("content", messageText);
-
-                // Send the request to Discord
-                String response = client.post()
-                        .uri("/channels/{channelId}/messages", channelId)
-                        .contentType(MediaType.MULTIPART_FORM_DATA)
-                        .body(BodyInserters.fromMultipartData("payload_json", payload)
-                                .with("files[0]", imageResource)
-                                .with("files[1]", gifResource))
-                        .retrieve()
-                        .onStatus(HttpStatusCode::isError, resp ->
-                                resp.bodyToMono(String.class)
-                                        .flatMap(body -> Mono.error(new DiscordApiException(
-                                                Objects.requireNonNull(HttpStatus.resolve(resp.statusCode().value())), body)))
-                        )
-                        .bodyToMono(String.class)
-                        .block();
-
-                log.info("Discord response: {}", response);
-            } catch (WebClientResponseException e) {
-                log.error("Discord API error: {} - {}", e.getStatusCode(), e.getResponseBodyAsString());
-            } catch (DiscordApiException e) {
-                log.info("Discord API error: {}", e.getMessage());
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }
-    }
-
-    //test log for door button
-    //disabled
-    //@EventListener
-    //@Async
-    public void sendDoorToDiscord(DoormanDoorButtonEvent event) {
-        ByteArrayResource imageResource;
-        String channelId = discordChannelIdDoorbell;
-        String messageText = "Button pressed!";
-        if (event.held() < 1) return;
-        if (event.held() > 0) messageText = "Button pressed for: " + event.held() + " seconds";
+    public void sendMessageAndVideoToDiscord(String messageText, String channelId, String cameraName){
+        byte[] clipBytes = null;
+        long now = Instant.now().getEpochSecond();
 
         try {
-            //ByteArrayResource imageResource = new ByteArrayResource(ContinuousCaptureService.imageBytes) {
-            if (event.held() > 0) imageResource = GifCreator.createGifResource();
-            else {
-                imageResource = new ByteArrayResource(ContinuousCaptureService.imageBytes) {
-                    //ByteArrayResource imageResource = new ByteArrayResource(DoorCam.imageBytes) {
+            Map<String, Object> payload = Map.of("content", messageText);
+            BodyInserters.MultipartInserter multipart = BodyInserters.fromMultipartData("payload_json", payload);
+
+            try {
+                long start = now - 2;
+                long end = now + 6;
+                clipBytes = frigateCameraService.waitForClip(cameraName, start, end, Duration.ofSeconds(20));
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+            } catch (Exception e) {
+                log.warn("Clip failed: {}", e.getMessage());
+            }
+            if (clipBytes != null && clipBytes.length > 0) {
+                multipart.with("files[0]", new ByteArrayResource(clipBytes) {
                     @Override
                     public String getFilename() {
-                        return "doorcam.jpg"; // required by Discord
+                        return "doorcam.mp4";
                     }
-                };
+                });
             }
-
-            // Prepare payload (message text)
-            Map<String, Object> payload = Map.of("content", messageText);
 
             // Send the request to Discord
             String response = client.post()
                     .uri("/channels/{channelId}/messages", channelId)
                     .contentType(MediaType.MULTIPART_FORM_DATA)
-                    .body(BodyInserters.fromMultipartData("payload_json", payload)
-                            .with("files[0]", imageResource))
+                    .body(multipart)
                     .retrieve()
                     .onStatus(HttpStatusCode::isError, resp ->
                             resp.bodyToMono(String.class)

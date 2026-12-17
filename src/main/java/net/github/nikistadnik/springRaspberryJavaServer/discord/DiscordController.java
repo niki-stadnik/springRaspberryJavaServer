@@ -10,6 +10,7 @@ import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.github.nikistadnik.springRaspberryJavaServer.smartDevices.doorman.DoormanDoorBellEvent;
+import net.github.nikistadnik.springRaspberryJavaServer.smartDevices.doorman.DoormanDoorRfidEvent;
 import net.github.nikistadnik.springRaspberryJavaServer.storage.Storage;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -47,8 +48,10 @@ public class DiscordController {
     @PostMapping("/message")
     public void test(){
         //discordServiceBE.sendHardcodedMessage();
-        DoormanDoorBellEvent event = new DoormanDoorBellEvent(this, 0);
-        discordServiceBE.sendCamToDiscord(event);
+        //DoormanDoorBellEvent event = new DoormanDoorBellEvent(this, 0);
+        //discordServiceBE.sendDoorbellToDiscord(event);
+        DoormanDoorRfidEvent event2 = new DoormanDoorRfidEvent(this, "Guest2");
+        discordServiceBE.sendRfidToDiscord(event2);
     }
 
 }

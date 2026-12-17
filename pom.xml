@@ -258,12 +258,12 @@
 		</dependency>
 
 
-		<!-- Camera JavaCV -->
+		<!-- Camera JavaCV
 		<dependency>
 			<groupId>org.bytedeco</groupId>
 			<artifactId>javacv-platform</artifactId>
 			<version>1.5.12</version>
-		</dependency>
+		</dependency>-->
 
 		<!-- Source: https://mvnrepository.com/artifact/tools.jackson.datatype/jackson-datatype-jsr310 -->
 		<dependency>

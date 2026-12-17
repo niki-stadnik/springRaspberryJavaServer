@@ -2,11 +2,12 @@ package net.github.nikistadnik.springRaspberryJavaServer.smartDevices.lightSwitc
 
 import lombok.extern.slf4j.Slf4j;
 import net.github.nikistadnik.springRaspberryJavaServer.smartDevices.SmartDevice;
-import net.github.nikistadnik.springRaspberryJavaServer.smartDevices.presence.PresenceChangedEvent;
-import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
+import java.util.Map;
 import java.util.Arrays;
+import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 
@@ -17,12 +18,14 @@ public class LightSwitchService extends SmartDevice<LightSwitchModel, LightSwitc
     private static boolean flag = false;
     private static boolean disregard = false;
 
+    private final AtomicReferenceArray<Boolean> light = new AtomicReferenceArray<>(7);
+
     private final AtomicReferenceArray<Boolean> desired = new AtomicReferenceArray<>(7);
 
-    private record PendingChange(String source, boolean target, long expiresAt) {}
-
+    private record PendingChange(String source, boolean target, long expiresAt, String reason, Instant askedForAt) {}
     private final AtomicReferenceArray<PendingChange> pendingChangeArray = new AtomicReferenceArray<>(7);
 
+    private final String[] dbDeviceNames = {"light_bedroom", "light_bathroom", "light_kitchen", "light_diningroom", "light_livingroom", "light_balcony", "light_hallway"};
 
     @Override
     protected String provideName() {
@@ -46,7 +49,13 @@ public class LightSwitchService extends SmartDevice<LightSwitchModel, LightSwitc
 
     @Override
     protected void loadVariables() {
+        for (int i = 0; i < light.length(); i++) {
+            light.set(i, Boolean.FALSE);
+        }
+    }
 
+    public boolean isLightOn(int index) {
+        return Boolean.TRUE.equals(light.get(index));
     }
 
     @Override
@@ -63,14 +72,17 @@ public class LightSwitchService extends SmartDevice<LightSwitchModel, LightSwitc
         newLight[6] = data.isLight6();  //Коридор
         //check for updated state
         for (int i = 0; i < 7; i++) {
-            //if (light[i] != newLight[i]){
-            if (deviceRegistry.lightSwitchState().light()[i].get() != newLight[i]) {
-                //light[i] = newLight[i];
+            if (!Objects.equals(newLight[i], light.get(i))) {
+            //if (deviceRegistry.lightSwitchState().light()[i].get() != newLight[i]) {
+                light.set(i, newLight[i]);
                 deviceRegistry.lightSwitchState().light()[i].set(newLight[i]);
                 eventPublisher.publishEvent(new LightStatusChangedEvent(this, i, newLight[i]));
                 log.info("light change: {} -> {}", i, newLight[i]);
-                //todo db entry - successful attempt to change light from username
-                //може да се направи с атомик булеан масив, който да вдига флаг когато се зададе промяна и да го сваля когато е готова
+                if (pendingChangeArray.get(i) != null && pendingChangeArray.get(i).expiresAt > System.currentTimeMillis()) {
+                    eventLog.stateChange(dbDeviceNames[i], "power", String.valueOf(newLight[i]), pendingChangeArray.get(i).source, Instant.now(), Map.of("reason", pendingChangeArray.get(i).reason, "askedForAt", pendingChangeArray.get(i).askedForAt.toString()));
+                }else{
+                    eventLog.stateChange(dbDeviceNames[i], "power", String.valueOf(newLight[i]), "manual");
+                }
             }
         }
         if (!flag) {
@@ -84,9 +96,9 @@ public class LightSwitchService extends SmartDevice<LightSwitchModel, LightSwitc
     protected void handleClientData(LightSwitchClientModel data) {
         String source = "webUI";
         log.info(data.toString());
-        applyLightState(data.switchStateOf(), data.stateLight(), source);
+        applyLightState(data.switchStateOf(), data.stateLight(), source, "");
     }
-    private void applyLightState(boolean[] switchStateOf, boolean[] newLight, String source) {
+    private void applyLightState(boolean[] switchStateOf, boolean[] newLight, String source, String reason) {
         long start = System.currentTimeMillis();
         long expiresAt = start + 5000;
         CompletableFuture.runAsync(() -> {
@@ -95,11 +107,12 @@ public class LightSwitchService extends SmartDevice<LightSwitchModel, LightSwitc
                 flagLoop = false;
                 for (int i = 0; i < 7; i++) {
                     if (switchStateOf[i]) {
-                        //if (newLight[i] == light[i]) {
-                        if (newLight[i] == deviceRegistry.lightSwitchState().light()[i].get()) {
+                        //if (newLight[i] == deviceRegistry.lightSwitchState().light()[i].get()) {
+                        if (Objects.equals(newLight[i], light.get(i))) {
                             switchStateOf[i] = false;
                         } else {
                             flagLoop = true;
+                            pendingChangeArray.set(i, new PendingChange(source, true, expiresAt, reason, Instant.now()));
                         }
                     }
                 }
@@ -116,7 +129,6 @@ public class LightSwitchService extends SmartDevice<LightSwitchModel, LightSwitc
                         }
                     }
                 }
-                //log.info("flagLoop: 1");
                 try {
                     Thread.sleep(10);
                 } catch (InterruptedException e) {
@@ -125,36 +137,33 @@ public class LightSwitchService extends SmartDevice<LightSwitchModel, LightSwitc
                 if (System.currentTimeMillis() - start > 5000) {
                     flagLoop = false;
                     log.info("light command timeout");
-                    //todo db entry - failed attempt to change light from username
-                    //add data that the light was not changed
-                }
-                if (!flagLoop){
-                    //todo db entry - successful attempt to change light from username
+                    for (int i = 0; i < 7; i++) {
+                        if (!Objects.equals(newLight[i], light.get(i))) {
+                            eventLog.stateChangeFail(dbDeviceNames[i], "power", String.valueOf(light.get(i)), pendingChangeArray.get(i).source, Instant.now(), Map.of("reason", pendingChangeArray.get(i).reason, "askedForAt", pendingChangeArray.get(i).askedForAt.toString()));
+                        }
+                    }
                 }
             }
-            //log.info("flagLoop: 2");
         });
     }
-    public void setLight(int id, boolean state, String source) {
+    public void setLight(int id, boolean state, String source, String reason) {
         log.info("setLight: " + id + " " + state);
         boolean[] command = new boolean[7]; // which lights to change
         boolean[] target = new boolean[7];  // what state they should end up in
         command[id] = true;
         target[id] = state;
-        applyLightState(command, target, source);
+        applyLightState(command, target, source, reason);
     }
-    public void setLights(int[] ids, boolean state, String source) {
+    public void setLights(int[] ids, boolean state, String source, String reason) {
         boolean[] command = new boolean[7];
         boolean[] target = new boolean[7];
         for (int id : ids) {
             command[id] = true;
             target[id] = state;
         }
-        applyLightState(command, target, source);
+        applyLightState(command, target, source, reason);
     }
 }
 //todo auto lights
 //да подготвя име за кой е направил промяната като почна с логовете
 //да се направи контрол над ауто от уи
-//flagManual[] is true when the light was turned on or off from the wall or the webapp
-//when flagManual[] is false that lamp can be controlled on auto

@@ -1,5 +1,7 @@
 package net.github.nikistadnik.springRaspberryJavaServer.service;
 
+import java.util.Map;
+
 public interface DeviceService {
     String getName();
     void handle(byte[] payload);
@@ -12,4 +14,5 @@ public interface DeviceService {
     void setRebootMonitor(boolean b);
     void rebootDev(String dest);
     void selfRebootDev(String dest);
+    Map<String, Double> currentReadings();
 }

@@ -51,6 +51,12 @@ public abstract class LEDstrip extends SmartDevice<LEDstripModel, LEDstripClient
             }
         }
     }
+    public void controlStrip(int newDuty, int time){
+        log.info("led strip duty set from backend to:" + newDuty);
+        this.newDuty = newDuty;
+        this.time = time;
+        stripControl();
+    }
 
     private void reloadPage(){
         messaging.convertAndSend("/topic/client/" + deviceName, "{\"duty\":" + duty + "}");

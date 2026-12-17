@@ -171,6 +171,10 @@ public class HerbPotService extends SmartDevice<HerbPotModel, HerbPotFromClientM
         herbLight = data.herbLight();
         temp1 = data.temp1();
         temp2 = data.temp2();
+        report("herb_1_temp", temp1);
+        report("herb_2_temp", temp2);
+        report("herb_1_hum", moisture1Percent);
+        report("herb_2_hum", moisture2Percent);
         log.info(String.valueOf(data));
         if (herbLightAuto) herbLightControl();
         else messaging.convertAndSend("/topic/" + deviceName, new HerbPotClientModel(0, false));

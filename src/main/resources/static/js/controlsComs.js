@@ -156,8 +156,8 @@ function getLockPositions() {
 /* ════════════════
            PRESENCE
         ════════════════ */
-let movingGateEnergy = [[], [], [], []];
-let stationaryGateEnergy = [[], [], [], []];
+let movingGateEnergy = [[], [], [], [], []];
+let stationaryGateEnergy = [[], [], [], [], []];
 
 function showPresenceValues(message) {
     for (let i = 0; i < 9; i++) {

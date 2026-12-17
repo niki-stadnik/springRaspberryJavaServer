@@ -10,7 +10,7 @@ import java.util.List;
 public interface StorageRepository extends JpaRepository<Storage, Long> {
 
     @Query(
-            value = "SELECT * FROM storage WHERE id = :id",
+            value = "SELECT * FROM sensor_snapshot WHERE id = :id",
             nativeQuery = true)
     List<Storage> findid(int id);
 }

@@ -1,8 +1,9 @@
 package net.github.nikistadnik.springRaspberryJavaServer.smartDevices.doorman;
 
 import lombok.extern.slf4j.Slf4j;
+import net.github.nikistadnik.springRaspberryJavaServer.eventLog.EventType;
 import net.github.nikistadnik.springRaspberryJavaServer.smartDevices.SmartDevice;
-import net.github.nikistadnik.springRaspberryJavaServer.smartDevices.doorlock.DoorlockService;
+import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -64,6 +65,7 @@ public class DoormanService extends SmartDevice<DoormanModel, DoormanClientModel
             if (rfidCards.contains(rfid)) {
                 log.info("door rfid scanned: {}", rfid);
                 eventPublisher.publishEvent(new DoormanDoorRfidEvent(this, rfid));
+                eventLog.event("rfid_reader", EventType.RFID_UNLOCK, "rfid", Map.of("tag", rfid));
             }
             if (rfid.equals("unresponsive")) {
                 log.info("door rfid unresponsive");
@@ -80,6 +82,7 @@ public class DoormanService extends SmartDevice<DoormanModel, DoormanClientModel
             long held = System.currentTimeMillis() - startB;
             log.info("door button end: {}", held);
             eventPublisher.publishEvent(new DoormanDoorButtonEvent(this, held));
+            eventLog.event("unlock_button", EventType.BUTTON_PRESS, "manual", Map.of("held_for", held));
         }
         if (bell && !bellFlag) {
             bellFlag = true;
@@ -94,6 +97,7 @@ public class DoormanService extends SmartDevice<DoormanModel, DoormanClientModel
             held -= 3.5;
             log.info("door bell end: " + held);
             eventPublisher.publishEvent(new DoormanDoorBellEvent(this, held));
+            eventLog.event("doorbell", EventType.DOORBELL, "manual", Map.of("held_for", held));
         }
     }
 

@@ -100,9 +100,25 @@
 
     </div><!-- /weather-sidebar -->
 
-    <!-- ── CAMERA ── -->
+    <!-- ── CAMERA old ──
     <div class="camera-panel" id="cameraPanel">
         <img class="camera-image" src="/camera.frame" alt="Live Camera Stream" id="homeScreenCam">
+        <div class="cam-placeholder" id="camPlaceholder">
+            <div class="cam-placeholder-icon">📷</div>
+            <div class="cam-placeholder-text">Camera feed</div>
+            <div class="cam-placeholder-url">No stream from camera!</div>
+        </div>
+    </div>
+    -->
+    <!-- ── CAMERA ── -->
+    <div class="camera-panel" id="cameraPanel">
+        <!-- less bandwidth should be possible by using http://<TRUENAS_IP>:1984/stream.html?src=pi_cam Dropping straight into an <iframe> (instead of <img>) with zero JavaScript video player setup -->
+        <img class="camera-image"
+             src="http://192.168.88.10:1984/api/stream.mjpeg?src=pi_cam"
+             alt="Live Camera Stream"
+             id="homeScreenCam"
+             onerror="this.style.display='none'; document.getElementById('camPlaceholder').style.display='flex';"
+             onload="this.style.display='block'; document.getElementById('camPlaceholder').style.display='none';">
         <div class="cam-placeholder" id="camPlaceholder">
             <div class="cam-placeholder-icon">📷</div>
             <div class="cam-placeholder-text">Camera feed</div>
