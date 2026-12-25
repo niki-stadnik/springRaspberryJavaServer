@@ -16,5 +16,13 @@ public class LightSwitchCommandModel {
     private boolean pulse4;
     private boolean pulse5;
     private boolean pulse6;
+    private boolean state0;
+    private boolean state1;
+    private boolean state2;
+    private boolean state3;
+    private boolean state4;
+    private boolean state5;
+    private boolean state6;
+
 
 }

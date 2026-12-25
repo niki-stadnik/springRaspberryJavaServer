@@ -205,7 +205,13 @@
             lamps: [2, 3],
             color: '#ff7820'
         },
-        {id: 'night', emoji: '🌙', name: 'Нощ', desc: 'Само нощна – 8%\nспалня', lamps: [5], color: '#1020a0'},
+        {
+            id: 'nightMode',
+            emoji: '🌙',
+            name: 'Нощ',
+            desc: 'Само нощна – 8%\nспалня',
+            lamps: [],
+            color: '#1020a0'},
     ];
 
     // ── dimming data ──
@@ -214,6 +220,8 @@
         name: l.name.replace('\n', ' '),
         pct: 255
     }));
+
+    let activeModes = new Set();
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // initLights(root) — called once the view is in DOM
@@ -238,30 +246,9 @@
                 card.classList.toggle('on', newState);
                 lampState[lamp.id] = newState;
                 switchLight(i, newState);
-                /*
-                lampState[lamp.id] = !lampState[lamp.id];
-                card.classList.toggle('on', lampState[lamp.id]);
-                switchLight(i, lampState[lamp.id]);
-                 */
             });
             grid.appendChild(card);
         });
-        /*
-                $('#allOn').addEventListener('click', () => {
-                    LAMPS.forEach(l => {
-                        lampState[l.id] = true;
-                    });
-                    $$('.lamp-card').forEach(c => c.classList.add('on'));
-                });
-
-                $('#allOff').addEventListener('click', () => {
-                    LAMPS.forEach(l => {
-                        lampState[l.id] = false;
-                    });
-                    $$('.lamp-card').forEach(c => c.classList.remove('on'));
-                });
-
-         */
 
 
         // ── SCENES ──
@@ -278,16 +265,59 @@
         <div class="scene-name">${sc.name}</div>
         <div class="scene-desc">${sc.desc.replace('\n', '<br>')}</div>
         <div class="scene-lamps">${dots}</div>`;
-            card.addEventListener('click', () => {
-                $$('.scene-card').forEach(c => c.classList.remove('active-scene'));
-                card.classList.add('active-scene');
-                LAMPS.forEach((l, i) => {
-                    lampState[l.id] = sc.lamps.includes(i);
-                });
-                $$('.lamp-card').forEach(c => c.classList.toggle('on', lampState[c.dataset.id]));
+            card.addEventListener('click', async () => {
+                const nextState = !activeModes.has(sc.id); // false if clicking the already-active mode
+                //$$('.scene-card').forEach(c => c.classList.remove('active-scene'));
+                //card.classList.add('active-scene');
+                try {
+                    const status = await setMode(sc.id, nextState);
+                    applyModesStatus(status, root);
+                } catch (err) {
+                    console.error(err);
+                }
             });
             sg.appendChild(card);
         });
+        function setActiveScene(sceneId, isActive, root = document) {
+            if (!sceneId) return;
+
+            if (isActive) {
+                activeModes.add(sceneId);
+            } else {
+                activeModes.delete(sceneId);
+            }
+
+            const card = root.querySelector(`.scene-card[data-scene="${CSS.escape(sceneId)}"]`);
+            if (card) {
+                card.classList.toggle('active-scene', Boolean(isActive));
+            }
+        }
+        function applyModesStatus(status, root = document) {
+            if (!status || typeof status !== 'object') return;
+
+            for (const [sceneId, isActive] of Object.entries(status)) {
+                setActiveScene(sceneId, Boolean(isActive), root);
+            }
+        }
+        async function fetchModesStatus() {
+            const res = await fetch(`/modes/status`);
+            if (!res.ok) throw new Error(`getModesStatus failed: ${res.status}`);
+            return res.json(); // ModesToClientModel
+        }
+        async function syncModesFromBackend() {
+            try {
+                const status = await fetchModesStatus();
+                applyModesStatus(status);
+            } catch (err) {
+                console.error(err);
+            }
+        }
+        syncModesFromBackend();
+
+
+
+
+
 
         // ── DIMMING ──
         const dl = $('#dimList');

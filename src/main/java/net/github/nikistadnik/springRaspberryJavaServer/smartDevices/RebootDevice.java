@@ -73,7 +73,7 @@ public class RebootDevice {
         return jsonNode;
     }
 
-    @Scheduled(initialDelay = 10000, fixedRate = 30000)    //every 30s
+    @Scheduled(initialDelay = 10000, fixedRate = 60000)    //every 60s
     protected synchronized void autoReboot() {
         for (DeviceService device : devices.values()) {
             if (!device.getActive()) {

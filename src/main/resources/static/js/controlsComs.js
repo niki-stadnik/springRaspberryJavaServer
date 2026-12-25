@@ -159,6 +159,11 @@ function getLockPositions() {
 let movingGateEnergy = [[], [], [], [], []];
 let stationaryGateEnergy = [[], [], [], [], []];
 
+function showOutsideLight(message) {
+    document.getElementById("pres-light5").textContent = message.lightValue;
+}
+
+
 function showPresenceValues(message) {
     for (let i = 0; i < 9; i++) {
         document.getElementById(message.id + "-m" + i + "-now").textContent = message.movingGateEnergy[i];
@@ -461,6 +466,7 @@ const DEVICES = [
     {name: 'lightDimmer', sub: 'lightDimmer', on: false},
     {name: 'doorlock', sub: 'doorlock', on: false},
     {name: 'presence', sub: 'presence', on: false},
+    {name: 'lightSensor', sub: 'lightSensor', on: false},
 ];
 
 

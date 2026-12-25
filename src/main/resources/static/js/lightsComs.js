@@ -60,6 +60,24 @@ function showStripDimmerB(message) {
     }
 }
 
+function showModes(message) {
+    // Case A: message is a map like { morning: true, movie: false, nightMode: false }
+    let enabledMode = null;
+
+    for (const key in message) {
+        const isOn = Boolean(message[key]);
+        const card = document.querySelector(`.scene-card[data-scene="${CSS.escape(key)}"]`);
+        if (card) {
+            card.classList.toggle('active-scene', isOn);
+        }
+        if (isOn) {
+            enabledMode = key;
+        }
+    }
+
+    activeMode = enabledMode;
+}
+
 
 //-----Sending-----
 
@@ -126,4 +144,14 @@ function updateDimmer(ele, slider, fade) {
     } else if (ele === 8) {
         stompClient.send("/app/client/bathroomStrip", {}, JSON.stringify({'command': 4, 'duty': slider, 'time': fade}));
     }
+}
+
+async function setMode(modeId, state) {
+    const res = await fetch(`/modes/setMode`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: modeId, state }),
+    });
+    if (!res.ok) throw new Error(`setMode failed: ${res.status}`);
+    return res.json(); // ModesToClientModel
 }

@@ -2,6 +2,8 @@ package net.github.nikistadnik.springRaspberryJavaServer.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.Getter;
+import lombok.experimental.Accessors;
 import lombok.extern.slf4j.Slf4j;
 import net.github.nikistadnik.springRaspberryJavaServer.model.ClientModel;
 import net.github.nikistadnik.springRaspberryJavaServer.smartDevices.SmartDevice;
@@ -18,6 +20,8 @@ import java.util.LinkedHashMap;
 @Slf4j
 public abstract class LEDstrip extends SmartDevice<LEDstripModel, LEDstripClientModel> {
 
+    @Getter
+    @Accessors(fluent = true)
     private int duty = 0;
     private int newDuty = 0;
     private int time = 0;
@@ -37,9 +41,9 @@ public abstract class LEDstrip extends SmartDevice<LEDstripModel, LEDstripClient
     //LightSwitchService calls when a change is detected in the kitchen light
     @EventListener
     public void handleLightStatusChangeEvent(LightStatusChangedEvent event) {
-        if (event.getLight() == lightToLookFor) {
+        if (event.light() == lightToLookFor) {
             log.info("event:" + event);
-            boolean state = event.isState();
+            boolean state = event.state();
             if (state){
                 newDuty = 255;
                 time = 4;

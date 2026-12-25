@@ -1,5 +1,7 @@
 package net.github.nikistadnik.springRaspberryJavaServer.smartDevices.presence;
 
+import lombok.Getter;
+import lombok.experimental.Accessors;
 import lombok.extern.slf4j.Slf4j;
 import net.github.nikistadnik.springRaspberryJavaServer.smartDevices.SmartDevice;
 import org.springframework.http.ResponseEntity;
@@ -14,18 +16,22 @@ import java.util.Map;
 @Service
 public class PresenceService extends SmartDevice<PresenceModel, PresenceFromClientModel> {
 
-    private static final boolean[] motionDetected = {false, false, false, false, false, false, false};
-    private static final boolean[] stationaryDetected = {false, false, false, false, false};
-    private static final boolean[] roomOccupancy = {false, false, false, false, false};
-    private static final boolean[] roomOccupancyOld = {false, false, false, false, false};
-    private static final int[] roomOccupancyOffCounterM = {0, 0, 0, 0, 0};
-    private static final int[] roomOccupancyOffCounterS = {0, 0, 0, 0, 0};
-    private static final int[] roomOccupancyOffCount = {2, 2, 2, 2, 2};
-    private static final int[] lightIntensity = {0, 0, 0, 0, 0};
+    private final boolean[] motionDetected = {false, false, false, false, false, false, false};
+    private final boolean[] stationaryDetected = {false, false, false, false, false};
+    @Getter
+    @Accessors(fluent = true)
+    private final boolean[] roomOccupancy = {false, false, false, false, false};
+    private final boolean[] roomOccupancyOld = {false, false, false, false, false};
+    private final int[] roomOccupancyOffCounterM = {0, 0, 0, 0, 0};
+    private final int[] roomOccupancyOffCounterS = {0, 0, 0, 0, 0};
+    private final int[] roomOccupancyOffCount = {2, 2, 2, 2, 2};
+    @Getter
+    @Accessors(fluent = true)
+    private final int[] lightIntensity = {0, 0, 0, 0, 0};
     private final int lightChange = 1;
 
-    private static final String[] dbColummnNames = {"lux_livingroom", "lux_bedroom", "", "lux_kitchen", "lux_hallway"};
-    private static final String[] dbDeviceNames = {"occupancy_livingroom", "occupancy_bedroom", "occupancy_bathroom", "occupancy_kitchen", "occupancy_hallway"};
+    private final String[] dbColummnNames = {"lux_livingroom", "lux_bedroom", "", "lux_kitchen", "lux_hallway"};
+    private final String[] dbDeviceNames = {"occupancy_livingroom", "occupancy_bedroom", "occupancy_bathroom", "occupancy_kitchen", "occupancy_hallway"};
 
     private Instant gracePeriod;
 
@@ -154,39 +160,48 @@ public class PresenceService extends SmartDevice<PresenceModel, PresenceFromClie
 
     @Override
     protected void handleClientData(PresenceFromClientModel data) {
-        //todo save to db - json or string with the whole model, along with username and timestamp
         switch (data.id()){
             case 0:
                 if (compareVariables(configLivingroom, data)) {
+                    PresenceClientModel old = configLivingroom;
                     fillModel(configLivingroom, data.values());
+                    eventLog.settingsChange("webUI", "presence.config.livingroom", null, null, Map.of("oldValue", old, "newValue", configLivingroom));
                     appVariablesService.setIntArray("presence.config.livingroom", data.values());
                     messaging.convertAndSend("/topic/presence", configLivingroom);
                 }
                 break;
             case 1:
                 if (compareVariables(configBedroom, data)) {
+                    PresenceClientModel old = configBedroom;
                     fillModel(configBedroom, data.values());
+                    eventLog.settingsChange("webUI", "presence.config.livingroom", null, null, Map.of("oldValue", old, "newValue", configBedroom));
                     appVariablesService.setIntArray("presence.config.bedroom", data.values());
                     messaging.convertAndSend("/topic/presence", configBedroom);
                 }
                 break;
             case 2:
                 if (compareVariables(configBathroom, data)) {
+                    PresenceClientModel old = configBathroom;
                     fillModel(configBathroom, data.values());
+                    eventLog.settingsChange("webUI", "presence.config.livingroom", null, null, Map.of("oldValue", old, "newValue", configBathroom));
                     appVariablesService.setIntArray("presence.config.bathroom", data.values());
                     messaging.convertAndSend("/topic/presence", configBathroom);
                 }
                 break;
             case 3:
                 if (compareVariables(configKitchen, data)) {
+                    PresenceClientModel old = configKitchen;
                     fillModel(configKitchen, data.values());
+                    eventLog.settingsChange("webUI", "presence.config.livingroom", null, null, Map.of("oldValue", old, "newValue", configKitchen));
                     appVariablesService.setIntArray("presence.config.kitchen", data.values());
                     messaging.convertAndSend("/topic/presence", configKitchen);
                 }
                 break;
             case 4:
                 if (compareVariables(configHallway, data)) {
+                    PresenceClientModel old = configHallway;
                     fillModel(configHallway, data.values());
+                    eventLog.settingsChange("webUI", "presence.config.livingroom", null, null, Map.of("oldValue", old, "newValue", configHallway));
                     appVariablesService.setIntArray("presence.config.hallway", data.values());
                     messaging.convertAndSend("/topic/presence", configHallway);
                 }

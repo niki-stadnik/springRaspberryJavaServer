@@ -58,6 +58,14 @@ function connect() {
                 console.log(`Lamp l1 is not currently rendered in the SPA. UI skip applied.`);
             }
         });
+        stompClient.subscribe('/topic/modes', function(message) {
+            const card = document.querySelector(`.scene-card[data-scene="nightMode"]`);
+            if (card) {
+                showModes(JSON.parse(message.body));
+            } else {
+                console.log(`Lamp l1 is not currently rendered in the SPA. UI skip applied.`);
+            }
+        });
         stompClient.subscribe('/topic/client/bathroomFan', function(message) {
             const card = document.getElementById("sendBFAuto1");
             if (card) {
@@ -101,6 +109,14 @@ function connect() {
             const card = document.getElementById("0-m0-max");
             if (card) {
                 showPresenceValues(JSON.parse(message.body));
+            } else {
+                console.log(`position is not currently rendered in the SPA. UI skip applied.`);
+            }
+        });
+        stompClient.subscribe('/topic/client/lightSensor', function(message) {
+            const card = document.getElementById("pres-light5");
+            if (card) {
+                showOutsideLight(JSON.parse(message.body));
             } else {
                 console.log(`position is not currently rendered in the SPA. UI skip applied.`);
             }

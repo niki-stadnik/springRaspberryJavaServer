@@ -53,6 +53,13 @@ public class EventLogService {
         repo.save(new EventLog(Instant.now(), deviceId, type, actor, null, null, null, details));
     }
 
+    public void settingsChange(String actor, String attribute, String oldValue, String newValue, Map<String, Object> details) {
+        repo.save(new EventLog(Instant.now(), "system", EventType.SETTING_CHANGE, actor, attribute, oldValue, newValue, details));
+    }
+    public void modeChange(String actor, String attribute, String oldValue, String newValue, Map<String, Object> details) {
+        repo.save(new EventLog(Instant.now(), "system", EventType.MODE_CHANGE, actor, attribute, oldValue, newValue, details));
+    }
+
     private static String key(String deviceId, String attribute) {
         return deviceId + "|" + attribute;
     }
@@ -72,4 +79,7 @@ eventLog.event("doorbell", EventType.DOORBELL, "system", null);
 
 // RFID unlock, with the tag recorded
 eventLog.event("rfid_reader", EventType.RFID_UNLOCK, "rfid", Map.of("tag", tagId));
+
+// Setting change
+eventLog.settingsChange("webUI", "presence.config.livingroom", null, null, Map.of("oldValue", old, "newValue", configLivingroom));
  */

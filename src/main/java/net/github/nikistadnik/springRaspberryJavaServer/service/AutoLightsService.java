@@ -2,9 +2,12 @@ package net.github.nikistadnik.springRaspberryJavaServer.service;
 
 import lombok.extern.slf4j.Slf4j;
 import net.github.nikistadnik.springRaspberryJavaServer.smartDevices.bathroomLEDstrip.BathroomLEDstripService;
+import net.github.nikistadnik.springRaspberryJavaServer.smartDevices.lightSensor.LightSensorEvent;
+import net.github.nikistadnik.springRaspberryJavaServer.smartDevices.lightSensor.LightSensorService;
 import net.github.nikistadnik.springRaspberryJavaServer.smartDevices.lightSwitch.LightSwitchService;
 import net.github.nikistadnik.springRaspberryJavaServer.smartDevices.presence.LightChangeEvent;
 import net.github.nikistadnik.springRaspberryJavaServer.smartDevices.presence.PresenceChangedEvent;
+import net.github.nikistadnik.springRaspberryJavaServer.smartDevices.presence.PresenceService;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.stereotype.Service;
@@ -20,8 +23,8 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
 public class AutoLightsService {
     //todo auto status get and set to db
 
-    private static final int ROOM_COUNT = 5;
-    private static final int[][] ROOM_LIGHTS = {
+    private final int ROOM_COUNT = 5;
+    private final int[][] ROOM_LIGHTS = {
             {4},        // room 0: livingroom
             {0},        // room 1: bedroom
             {1},        // room 2: bathroom
@@ -33,21 +36,27 @@ public class AutoLightsService {
     private final TaskScheduler taskScheduler;
     private final LightSwitchService lights;
     private final BathroomLEDstripService bathroomLEDstrip;
+    private final ModeSelectorService modeService;
+    private final LightSensorService lightSensorService;
+    private final PresenceService presenceService;
 
     private final boolean[] auto = new boolean[ROOM_COUNT];
 
     private final AtomicReferenceArray<Duration> offDelay = new AtomicReferenceArray<>(ROOM_COUNT);
     private final AtomicReferenceArray<ScheduledFuture<?>> pendingOff = new AtomicReferenceArray<>(ROOM_COUNT);
 
-    public AutoLightsService(TaskScheduler taskScheduler, LightSwitchService lights, BathroomLEDstripService bathroomLEDstrip) {
+    public AutoLightsService(TaskScheduler taskScheduler, LightSwitchService lights, BathroomLEDstripService bathroomLEDstrip, ModeSelectorService modeService, LightSensorService lightSensorService, PresenceService presenceService) {
         this.taskScheduler = taskScheduler;
         this.lights = lights;
         this.bathroomLEDstrip = bathroomLEDstrip;
+        this.modeService = modeService;
+        this.lightSensorService = lightSensorService;
+        this.presenceService = presenceService;
         offDelay.set(0, Duration.ofMinutes(10));//livingroom
         offDelay.set(1, Duration.ofMinutes(10));//bedroom
         offDelay.set(2, Duration.ofSeconds(1));//bathroom
         offDelay.set(3, Duration.ofMinutes(1));//kitchen
-        offDelay.set(4, Duration.ofMinutes(10));//hallway
+        offDelay.set(4, Duration.ofMinutes(1));//hallway
         auto[0] = true;
         auto[1] = false;
         auto[2] = true;
@@ -65,8 +74,8 @@ public class AutoLightsService {
 
     //when called, if occupied, it lights a light, else this method schedules a timer to turn off the light in the specified room after a delay
     //if the room gets occupied, while the timer is running, the timer is canceled
-    public void onOccupancy(int id, boolean state, String reason) {
-        log.info("onOccupancy id: {}, state: {}, reason: {}", id, state, reason);
+    public void onOccupancy(int id, boolean state, StringBuilder reason) {
+        log.info("onOccupancy id: {}, state: {}, reason: {}", id, state, reason.toString());
         if (id < 0 || id >= ROOM_COUNT) {
             log.warn("Occupancy event with invalid room {}", id);
             return;
@@ -74,7 +83,7 @@ public class AutoLightsService {
         if (state) {
             boolean existed = cancelPendingOff(id);      // someone is here: abort the timer
             if (existed) {
-                reason = reason + " (pending off canceled)";
+                reason.append(" (pending off canceled)");
                 log.info("Pending off canceled!");
             }
             lights.setLight(ROOM_LIGHTS[id][0], true, "auto", reason); // and make sure the light is on
@@ -84,9 +93,9 @@ public class AutoLightsService {
         }
     }
 
-    private void scheduleOff(int id, String reason) {
+    private void scheduleOff(int id, StringBuilder reason) {
         ScheduledFuture<?> test = pendingOff.get(id);
-        if (test != null) {
+        if (test != null && !test.isDone()) {
             log.info("Pending off already scheduled for room: " + id);
             return;
         }
@@ -121,89 +130,164 @@ public class AutoLightsService {
     }
 
 
-    @EventListener
-    private void handleLightChange(LightChangeEvent event) {
-        autoChangeLight(false, event.id(), event.roomOccupancy(), event.motionDetected(), event.stationaryDetected(), event.lightIntensity());
-    }
+
 
     @EventListener
     private void handlePresenceChange(PresenceChangedEvent event) {
-        autoChangeLight(true, event.id(), event.roomOccupancy(), event.motionDetected(), event.stationaryDetected(), event.lightIntensity());
+        testRoom(event.id());
+        //autoChangeLight(true, event.id(), event.roomOccupancy(), event.motionDetected(), event.stationaryDetected(), event.lightIntensity());
         log.info(Arrays.toString(event.roomOccupancy()));
     }
+    @EventListener
+    private void handleInsideLightChange(LightChangeEvent event) {
+        testRoom(event.id());
+        //autoChangeLight(false, event.id(), event.roomOccupancy(), event.motionDetected(), event.stationaryDetected(), event.lightIntensity());
+    }
 
-    private void autoChangeLight(boolean from, int id, boolean[] roomOccupancy, boolean[] motionDetected, boolean[] stationaryDetected, int[] lightIntensity) {
-        String name = "light change";
-        if (from) name = "presence change";
-        if (auto[id]) {
-            String reason = "";
-            int[] darkBelowON = {3, 0, 100, 8, 100};
-            int[] darkBelowOFF = {0, 0, 100, 1, 100};
-            boolean dark = false;
-            boolean isLightOn = lights.isLightOn(ROOM_LIGHTS[id][0]);
-            if (isLightOn) {
-                if (lightIntensity[id] <= darkBelowON[id]) dark = true;
-            } else {
-                if (lightIntensity[id] <= darkBelowOFF[id]) dark = true;
-            }
-            log.info("autoChangeLight id: {}, occupied: {}, dark: {}, isLightOn: {}", id, roomOccupancy[id], dark, isLightOn);
-
-            if (from) {
-                if (roomOccupancy[id]) {
-                    log.info("presence changed in: {} to true", id);
-                } else {
-                    log.info("presence changed in: {} to false", id);
+    @EventListener
+    private void handleOutsideLightChange(LightSensorEvent event) {
+        for (int i = 0; i < 5; i++) {
+            testRoom(i);
+            /*
+            if (auto[i]) {
+                if (lightSensorService.lightSensorValue() > 50) {
+                    if (i != 2 && i != 4 && lights.isLightOn(ROOM_LIGHTS[i][0])) {
+                        log.info("no idea, bulb on, light outside, bulb on by auto - flag off");
+                        String reason = "FALSE; no idea, not dark and bulb on. trigger from: outsideLight, roomOccupancy: " + presenceService.roomOccupancy()[i];
+                        onOccupancy(i, false, reason);
+                        //todo pull curtains away
+                    }
+                } else if (presenceService.roomOccupancy()[i]) {
+                    log.info("dark outside, occupied - flag on");
+                    String reason = "TRUE; occupied, dark and bulb off. trigger from: outsideLight, roomOccupancy: " + presenceService.roomOccupancy()[i];
+                    onOccupancy(i, true, reason);
                 }
             }
-            switch (id) {
 
-                /*
-                и да ги сравнявам вместо кейсове
-                ако фром е тру мога да взема присъствие
-                ако фром е фолс мога да взема само светлината
-                защо? всичко е глобално и ъпдейтнато
-                 */
-                case 2: //bathroom
-                    //if all lights are off, turn only led strip at min brightness
-                    //if (scene = night)
-                    //bathroomLEDstrip.controlStrip(10,2);
-                    //else
-                    if (roomOccupancy[id] && !isLightOn)
-                        onOccupancy(id, true, "occupied and bulb off. trigger from: " + name);
-                    else if (isLightOn)
-                        onOccupancy(id, false, "not occupied and bulb on. trigger from: " + name);
-                    break;
-                /*
-                case 0: //livingroom
-                    break;
-                case 1: //bedroom
-                    //за тук ще ми трябват и гейтовете за да знам дали е в леглото или на вратата
-                    break;
+             */
+        }
+    }
 
-                case 3: //kitchen
-                    //с гейтовете мога да ползвам същия и за трапезарията
-                    break;
-                case 4: //hallway
-                    break;
-
-                 */
-                default:
-                    if (roomOccupancy[id] && dark && !isLightOn) {
-                        reason = "TRUE; occupied, dark and bulb off. trigger from: " + name + ", light: " + lightIntensity[id] + " (dark: " + dark + ", roomOccupancy: " + roomOccupancy[id] + ")";
-                        onOccupancy(id, true, reason);
-                    }
-                    else if (isLightOn) {
-                        if (!dark && !roomOccupancy[id]){
-                            reason = "FALSE; not occupied, not dark and bulb on. trigger from: " + name + ", light: " + lightIntensity[id] + " (dark: " + dark + ", roomOccupancy: " + roomOccupancy[id] + ")";
-                        }else if (!dark && roomOccupancy[id]){
-                            reason = "FALSE; not dark, occupied and bulb on. trigger from: " + name + ", light: " + lightIntensity[id] + " (dark: " + dark + ", roomOccupancy: " + roomOccupancy[id] + ")";
-                        }else if (dark && !roomOccupancy[id]){
-                            reason = "FALSE; not occupied, dark and bulb on. trigger from: " + name + ", light: " + lightIntensity[id] + " (dark: " + dark + ", roomOccupancy: " + roomOccupancy[id] + ")";
-                        }else break;
-                        onOccupancy(id, false, reason);
-                    }
-                    break;
+    @EventListener
+    private void handleModeChange(ModeChangeEvent event) {
+        if (event.mode().equals("nightMode")) {
+            for (int i = 0; i < 5; i++) {
+                testRoom(i);
             }
         }
     }
+
+
+    public void testRoom(int room) {
+        if (auto[room]) {
+            StringBuilder reason = new StringBuilder();
+            Boolean occupancy = occupancyCheck(room, reason);
+            if (occupancy == null) return;
+            if (modeCheck(room, occupancy, reason)) return;
+            log.info("all conditions met, toggle bulb");
+            onOccupancy(room, occupancy, reason);
+        }
+    }
+
+    private Boolean occupancyCheck(int room, StringBuilder reason) {
+        if (presenceService.roomOccupancy()[room]) {
+            reason.append("occupied");
+            switch (room) {
+                //case 0:   //livingroom
+                //case 1:   //bedroom
+                case 2:     //bathroom
+                    return true;
+                //case 3:   //kitchen
+                case 4:     //hallway
+                    //return insideLightCheck(room, reason);
+                    return true;
+                default:
+                    return outsideLightCheck(room, reason);
+            }
+        } else {
+            reason.append("UnOccupied");
+            switch (room) {
+                //case 0:   //livingroom
+                //case 1:   //bedroom
+                //case 2:   //bathroom
+                //case 3:   //kitchen
+                //case 4:   //hallway
+                default:
+                    return bulbPowerCheck(room, reason);
+            }
+        }
+    }
+
+    private Boolean outsideLightCheck(int room, StringBuilder reason) {
+        if (lightSensorService.lightSensorValue() > 660) {
+            reason.append(", light outside");
+            if (lights.lastToggledBy()[room].equals("auto")) return bulbPowerCheck(room, reason);
+            //todo pull curtains away
+            return null;
+        } else {
+            reason.append(", dark outside");
+            return true;
+        }
+    }
+
+    private Boolean insideLightCheck(int room, StringBuilder reason) {
+        if (presenceService.lightIntensity()[room] < 1) {
+            reason.append(", low light inside");
+            return true;
+        }
+        return null;
+    }
+
+    private Boolean bulbPowerCheck(int room, StringBuilder reason) {
+        switch (room) {
+            //case 0:   //livingroom
+            //case 1:   //bedroom
+            case 2:   //bathroom
+                if (bathroomLEDstrip.duty() > 0) bathroomLEDstrip.controlStrip(0, 5);
+                if (lights.isLightOn(ROOM_LIGHTS[room][0])) return false;
+                else return null;
+            //case 3:   //kitchen
+            //case 4:   //hallway
+            default:
+                if (lights.isLightOn(ROOM_LIGHTS[room][0])) return false;
+                else return null;
+        }
+    }
+
+    private boolean modeCheck(int room, Boolean state, StringBuilder reason) {
+        if (modeService.nightMode()) {
+            reason.append(", night mode");
+            switch (room) {
+                //case 0:   //livingroom
+                //case 1:   //bedroom
+                case 2:   //bathroom
+                    if (state) {
+                        bathroomLEDstrip.controlStrip(10, 5);   //todo add from and reason, for logging
+                    } else {
+                        bathroomLEDstrip.controlStrip(0, 5);
+                    }
+                    break;
+                //case 3:   //kitchen
+                //case 4:   //hallway
+                default:
+                    lights.setLight(ROOM_LIGHTS[room][0], false, "auto", reason);
+                    break;
+            }
+            return true;
+        }else return false;
+        //after other checks are done, see if modifiers are to be made before turning on or off if at all
+    }
+
+            //ако лампата е била пусната когато навън е било светло - да изключи ауто изключването
+            //да предвидя различните ауто режими, макар че по един булеан за ауто он и ауто оф ще са ок
+
+            //нощен режим
+            //димирани лампи при окупация на всичко освен спалня
+            //за спалня димирана лампа само при много силно движение
+
+            //дали да го направя със сглобяваща се логиа?
+            //всички проверки да са си като отделни методи и всяка стая да има масив със тригери, за да знае кои методи да вика
+
+            //todo да взема в предвид спиране на офф таймери когато бъде засечено движение отново, дори когато лампата е светната, трябва да се прати сигнал за пускане
+
 }

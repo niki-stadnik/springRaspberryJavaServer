@@ -94,7 +94,7 @@ public class DoormanService extends SmartDevice<DoormanModel, DoormanClientModel
             bellFlag = false;
             double held = ((double) ((System.currentTimeMillis() - start) / 100)) / 10;
             //accounting for the delayed discharge of the AC current
-            held -= 3.5;
+            held -= 1.5;
             log.info("door bell end: " + held);
             eventPublisher.publishEvent(new DoormanDoorBellEvent(this, held));
             eventLog.event("doorbell", EventType.DOORBELL, "manual", Map.of("held_for", held));

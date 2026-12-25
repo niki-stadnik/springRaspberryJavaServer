@@ -16,5 +16,7 @@ public class LightSwitchModel {
     private boolean light4;
     private boolean light5;
     private boolean light6;
+    private int samples;
+    private String debug;
 
 }

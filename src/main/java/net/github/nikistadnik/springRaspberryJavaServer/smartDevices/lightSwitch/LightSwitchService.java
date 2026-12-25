@@ -1,5 +1,7 @@
 package net.github.nikistadnik.springRaspberryJavaServer.smartDevices.lightSwitch;
 
+import lombok.Getter;
+import lombok.experimental.Accessors;
 import lombok.extern.slf4j.Slf4j;
 import net.github.nikistadnik.springRaspberryJavaServer.smartDevices.SmartDevice;
 import org.springframework.stereotype.Service;
@@ -15,8 +17,12 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
 @Service
 public class LightSwitchService extends SmartDevice<LightSwitchModel, LightSwitchClientModel> {
 
-    private static boolean flag = false;
-    private static boolean disregard = false;
+    private boolean flag = false;
+    private boolean disregard = false;
+
+    @Getter
+    @Accessors(fluent = true)
+    private final String[] lastToggledBy = {"", "", "", "", "", "", ""};
 
     private final AtomicReferenceArray<Boolean> light = new AtomicReferenceArray<>(7);
 
@@ -76,11 +82,15 @@ public class LightSwitchService extends SmartDevice<LightSwitchModel, LightSwitc
             //if (deviceRegistry.lightSwitchState().light()[i].get() != newLight[i]) {
                 light.set(i, newLight[i]);
                 deviceRegistry.lightSwitchState().light()[i].set(newLight[i]);
-                eventPublisher.publishEvent(new LightStatusChangedEvent(this, i, newLight[i]));
+                log.info(data.toString());
                 log.info("light change: {} -> {}", i, newLight[i]);
                 if (pendingChangeArray.get(i) != null && pendingChangeArray.get(i).expiresAt > System.currentTimeMillis()) {
+                    lastToggledBy[i] = pendingChangeArray.get(i).source;
+                    eventPublisher.publishEvent(new LightStatusChangedEvent(this, i, newLight[i], pendingChangeArray.get(i).source));
                     eventLog.stateChange(dbDeviceNames[i], "power", String.valueOf(newLight[i]), pendingChangeArray.get(i).source, Instant.now(), Map.of("reason", pendingChangeArray.get(i).reason, "askedForAt", pendingChangeArray.get(i).askedForAt.toString()));
                 }else{
+                    lastToggledBy[i] = "manual";
+                    eventPublisher.publishEvent(new LightStatusChangedEvent(this, i, newLight[i], "manual"));
                     eventLog.stateChange(dbDeviceNames[i], "power", String.valueOf(newLight[i]), "manual");
                 }
             }
@@ -121,7 +131,7 @@ public class LightSwitchService extends SmartDevice<LightSwitchModel, LightSwitc
                         flag = false;
                         disregard = true;
                         log.info("change state of: {}", Arrays.toString(switchStateOf));
-                        messaging.convertAndSend("/topic/lightSwitch", new LightSwitchCommandModel(switchStateOf[0], switchStateOf[1], switchStateOf[2], switchStateOf[3], switchStateOf[4], switchStateOf[5], switchStateOf[6]));
+                        messaging.convertAndSend("/topic/lightSwitch", new LightSwitchCommandModel(switchStateOf[0], switchStateOf[1], switchStateOf[2], switchStateOf[3], switchStateOf[4], switchStateOf[5], switchStateOf[6], newLight[0], newLight[1], newLight[2], newLight[3], newLight[4], newLight[5], newLight[6]));
                         try {
                             Thread.sleep(100);
                         } catch (InterruptedException e) {
@@ -146,24 +156,24 @@ public class LightSwitchService extends SmartDevice<LightSwitchModel, LightSwitc
             }
         });
     }
-    public void setLight(int id, boolean state, String source, String reason) {
+    public void setLight(int id, boolean state, String source, StringBuilder reasonB) {
         log.info("setLight: " + id + " " + state);
         boolean[] command = new boolean[7]; // which lights to change
         boolean[] target = new boolean[7];  // what state they should end up in
         command[id] = true;
         target[id] = state;
+        String reason = reasonB.toString();
         applyLightState(command, target, source, reason);
     }
-    public void setLights(int[] ids, boolean state, String source, String reason) {
+    public void setLights(int[] ids, boolean state, String source, StringBuilder reasonB) {
         boolean[] command = new boolean[7];
         boolean[] target = new boolean[7];
         for (int id : ids) {
             command[id] = true;
             target[id] = state;
         }
+        String reason = reasonB.toString();
         applyLightState(command, target, source, reason);
     }
 }
-//todo auto lights
-//да подготвя име за кой е направил промяната като почна с логовете
-//да се направи контрол над ауто от уи
+//todo да се направи контрол над ауто от уи. да логвам направени промени по настройките

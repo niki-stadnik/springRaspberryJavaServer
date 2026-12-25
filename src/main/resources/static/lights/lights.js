@@ -57,7 +57,7 @@ function showStripDimmerB(message) {
 }
 
 function switchLightOFF() {
-    const NUM_LIGHTS = 7; // adjust to your setup
+    const NUM_LIGHTS = 7;
     const switchStateOf = Array(NUM_LIGHTS).fill(true);
     const stateLight = Array(NUM_LIGHTS).fill(false);
     stompClient.send("/app/client/lightSwitch", {}, JSON.stringify({switchStateOf, stateLight}));
@@ -70,7 +70,7 @@ function switchLightOFF() {
     }
 }
 function switchLightON() {
-    const NUM_LIGHTS = 7; // adjust to your setup
+    const NUM_LIGHTS = 7;
     const switchStateOf = Array(NUM_LIGHTS).fill(true);
     const stateLight = Array(NUM_LIGHTS).fill(true);
     stompClient.send("/app/client/lightSwitch", {}, JSON.stringify({switchStateOf, stateLight}));
@@ -84,7 +84,7 @@ function switchLightON() {
 }
 
 function switchLight(ele) {
-    const NUM_LIGHTS = 7; // adjust to your setup
+    const NUM_LIGHTS = 7;
     const id = Number(ele.id);
     const checkBox = document.getElementById(ele.id);
     const switchStateOf = Array(NUM_LIGHTS).fill(false);
